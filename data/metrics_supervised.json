@@ -1,0 +1,43 @@
+{
+  "average_precision": 0.4959,
+  "threshold": 0.4,
+  "point_level": {
+    "precision": 0.8668,
+    "recall": 0.4155,
+    "f1": 0.5617
+  },
+  "by_fault_type": {
+    "STUCK": {
+      "points": 2606,
+      "recall": 0.8392
+    },
+    "SPIKE": {
+      "points": 73,
+      "recall": 0.6712
+    },
+    "DRIFT": {
+      "points": 5086,
+      "recall": 0.1775
+    },
+    "DEAD": {
+      "points": 1230,
+      "recall": 0.9992
+    },
+    "INCONSISTENT": {
+      "points": 1666,
+      "recall": 0.0006
+    },
+    "NOISE": {
+      "points": 2398,
+      "recall": 0.4408
+    }
+  },
+  "event_level": {
+    "caught": 162,
+    "total": 208,
+    "rate": 0.7788
+  },
+  "n_train_stations": 109,
+  "n_test_stations": 47,
+  "n_features": 22
+}

@@ -1,0 +1,11 @@
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.pkl
+data/*.joblib
+data/*.log
+__pycache__/
+*.pyc
+ui/_style.html
+ui/_body.html
+ui/shot_*.png

@@ -1,0 +1,59 @@
+{
+  "point_level": {
+    "rules_only": {
+      "tp": 9493,
+      "fp": 5191,
+      "fn": 8251,
+      "precision": 0.6465,
+      "recall": 0.535,
+      "f1": 0.5855
+    },
+    "ml_only": {
+      "tp": 193,
+      "fp": 951,
+      "fn": 17551,
+      "precision": 0.1687,
+      "recall": 0.0109,
+      "f1": 0.0204
+    },
+    "combined": {
+      "tp": 9560,
+      "fp": 6096,
+      "fn": 8184,
+      "precision": 0.6106,
+      "recall": 0.5388,
+      "f1": 0.5725
+    }
+  },
+  "by_fault_type": {
+    "STUCK": {
+      "points": 2281,
+      "recall": 0.9255
+    },
+    "SPIKE": {
+      "points": 70,
+      "recall": 0.7143
+    },
+    "DRIFT": {
+      "points": 8789,
+      "recall": 0.2414
+    },
+    "DEAD": {
+      "points": 1526,
+      "recall": 1.0
+    },
+    "INCONSISTENT": {
+      "points": 2855,
+      "recall": 1.0
+    },
+    "NOISE": {
+      "points": 2223,
+      "recall": 0.4031
+    }
+  },
+  "event_level": {
+    "caught": 221,
+    "total": 238,
+    "rate": 0.9286
+  }
+}

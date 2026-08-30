@@ -1,0 +1,14 @@
+# Everything the code actually imports. Nothing aspirational.
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4          # HistGradientBoostingClassifier, IsolationForest
+scipy>=1.11                # pulled in by scikit-learn; pinned so it is explicit
+joblib>=1.3                # model persistence
+
+# API service. Optional: src/serve.py exposes the same endpoints using only the
+# standard library, so the demo runs with none of these installed.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+
+# Windows only: zoneinfo has no bundled tz database there.
+tzdata>=2024.1 ; sys_platform == "win32"

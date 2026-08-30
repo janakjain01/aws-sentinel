@@ -1,0 +1,275 @@
+<title>AWS Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:wght@600;700&display=swap">
+<style>
+:root{
+  --ground:#F4F6F8; --panel:#FFFFFF; --panel-2:#EDF1F4; --line:#D6DEE4;
+  --ink:#131A20; --ink-2:#4A5964; --ink-3:#7C8B96;
+  --accent:#0E6E7A; --accent-soft:#D3E7E9;
+  --ok:#2E7D5B; --warn:#B4761A; --fault:#B23A34; --offline:#5C6B77;
+  --ok-bg:#E1F0E8; --warn-bg:#FAEEDA; --fault-bg:#F7E2E0; --offline-bg:#E7EBEE;
+  --grid:#E4EAEF; --shadow:0 1px 2px rgba(19,26,32,.06),0 6px 20px rgba(19,26,32,.05);
+}
+:root:not([data-theme="light"]){ @media (prefers-color-scheme: dark){
+  --ground:#0D1318; --panel:#141C23; --panel-2:#1B252D; --line:#26333D;
+  --ink:#E7EDF1; --ink-2:#9DAEBA; --ink-3:#6B7C88;
+  --accent:#3FB3BF; --accent-soft:#16333A;
+  --ok:#5BBF8E; --warn:#DCA340; --fault:#E0685E; --offline:#6B7C88;
+  --ok-bg:#16302A; --warn-bg:#33280F; --fault-bg:#361E1D; --offline-bg:#1E262C;
+  --grid:#1F2A33; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
+}}
+:root[data-theme="dark"]{
+  --ground:#0D1318; --panel:#141C23; --panel-2:#1B252D; --line:#26333D;
+  --ink:#E7EDF1; --ink-2:#9DAEBA; --ink-3:#6B7C88;
+  --accent:#3FB3BF; --accent-soft:#16333A;
+  --ok:#5BBF8E; --warn:#DCA340; --fault:#E0685E; --offline:#6B7C88;
+  --ok-bg:#16302A; --warn-bg:#33280F; --fault-bg:#361E1D; --offline-bg:#1E262C;
+  --grid:#1F2A33; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:22px 20px 60px;display:flex;flex-direction:column;gap:18px}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:27px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{color:var(--ink-2);font-size:13.5px;margin:3px 0 0;max-width:62ch}
+.stamp{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;color:var(--ink-3);
+  text-transform:uppercase;letter-spacing:.07em;text-align:right}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px 15px;box-shadow:var(--shadow)}
+.stat .k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3)}
+.stat .v{font-size:27px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.15}
+.stat .n{font-size:12px;color:var(--ink-2);margin-top:1px}
+.v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.fault{color:var(--fault)} .v.offline{color:var(--offline)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:940px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);overflow:hidden}
+.card>h2{font-size:12px;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--ink-2);margin:0;padding:13px 16px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card>h2 .hint{text-transform:none;letter-spacing:0;color:var(--ink-3);font-size:11.5px}
+
+#map{display:block;width:100%;height:auto}
+.land{fill:var(--panel-2);stroke:var(--line);stroke-width:1.4;stroke-linejoin:round}
+.grat{stroke:var(--grid);stroke-width:.7}
+.dot{cursor:pointer;stroke:var(--panel);stroke-width:1.1}
+.dot:hover{stroke:var(--ink);stroke-width:1.6}
+.dot.sel{stroke:var(--ink);stroke-width:2.2}
+@keyframes pulse{0%,100%{opacity:.32;r:11}50%{opacity:0;r:17}}
+.halo{fill:var(--fault);animation:pulse 2.4s ease-out infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.halo{animation:none;opacity:.22}}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:11px 16px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink-2)}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.feed{max-height:497px;overflow-y:auto}
+.alert{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:start;
+  padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.alert:last-child{border-bottom:0}
+.alert:hover{background:var(--panel-2)}
+.alert .sev{width:7px;align-self:stretch;border-radius:3px;min-height:34px}
+.alert .who{font-weight:600;font-size:13.5px}
+.alert .who span{font-weight:400;color:var(--ink-3);font-size:12px}
+.alert .why{color:var(--ink-2);font-size:12.5px;margin-top:1px}
+.alert .when{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);
+  text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.pill{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;
+  letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;vertical-align:1px}
+.p-ok{background:var(--ok-bg);color:var(--ok)} .p-warn{background:var(--warn-bg);color:var(--warn)}
+.p-fault{background:var(--fault-bg);color:var(--fault)} .p-offline{background:var(--offline-bg);color:var(--offline)}
+
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px 10px;box-shadow:var(--shadow)}
+.chart h3{margin:0;font-size:14px;font-weight:600}
+.chart .meta{font-size:12px;color:var(--ink-2);margin:2px 0 9px}
+.chart .why{font-size:12.5px;color:var(--ink);background:var(--panel-2);border-radius:6px;
+  padding:7px 10px;margin-top:9px}
+.chart .why b{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:2px;font-weight:500}
+svg.ts{display:block;width:100%;height:auto}
+.ln{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
+.truthband{fill:var(--fault);opacity:.09}
+.flagpt{fill:var(--fault)}
+.ax{stroke:var(--grid);stroke-width:1}
+.axt{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--ink-3)}
+
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 16px;border-bottom:1px solid var(--line)}
+th{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500}
+td.num{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+.foot{color:var(--ink-3);font-size:12px;max-width:80ch}
+.scroll{overflow-x:auto}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AWS Sentinel</h1>
+      <p class="sub">Automated health monitoring for India's automatic weather station network.
+        Every reading is screened against physical law, the station's own history, and its neighbours &mdash;
+        and every flag carries a reason.</p>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Station network<span class="hint">click a station to inspect</span></h2>
+      <svg id="map" viewBox="34 24 562 556" role="img" aria-label="Map of weather stations across India"></svg>
+      <div class="legend">
+        <span><b style="background:var(--ok)"></b>Reporting normally</span>
+        <span><b style="background:var(--warn)"></b>Suspect readings</span>
+        <span><b style="background:var(--fault)"></b>Sensor fault</span>
+        <span><b style="background:var(--offline)"></b>No data received</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Fault episodes<span class="hint" id="alertcount"></span></h2>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Detection performance<span class="hint">measured against injected faults with known ground truth</span></h2>
+    <div class="scroll"><table id="mtable"></table></div>
+  </div>
+
+  <div>
+    <h2 style="font-size:12px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2);margin:0 0 12px">Worked examples &mdash; one per fault type</h2>
+    <div class="charts" id="charts"></div>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const D = /*__DATA__*/;
+
+/* ---- equirectangular projection, cos-corrected at the mean latitude ---- */
+const LON0=67.0, LAT1=36.2, S=19.4, CF=Math.cos(21*Math.PI/180), PAD=26;
+const px = lon => (lon-LON0)*CF*S + PAD;
+const py = lat => (LAT1-lat)*S + PAD;
+
+/* coarse mainland outline: enough to place stations in a recognisable India */
+const INDIA=[[74.0,34.6],[75.5,32.5],[76.5,31.0],[78.5,30.5],[79.5,30.0],[80.5,29.5],[82.0,28.3],
+[84.0,27.5],[86.0,26.5],[88.0,26.8],[89.5,26.7],[91.5,26.8],[92.5,27.8],[94.5,28.0],[96.5,28.5],
+[97.3,28.2],[97.0,27.0],[96.0,26.0],[95.0,25.0],[94.5,24.0],[93.5,23.0],[92.5,22.0],[92.0,21.5],
+[91.5,22.5],[89.8,21.8],[88.0,21.6],[87.0,21.5],[86.5,20.5],[85.0,19.5],[84.0,18.5],[82.5,17.0],
+[81.0,16.3],[80.3,15.8],[80.2,13.5],[79.9,12.0],[79.8,10.3],[79.0,9.3],[78.2,8.9],[77.5,8.1],
+[76.6,9.0],[75.8,11.2],[74.8,12.8],[74.0,14.5],[73.5,15.8],[72.9,17.5],[72.8,19.0],[72.7,20.5],
+[72.6,21.5],[72.0,21.2],[70.5,20.9],[69.0,22.0],[68.2,23.6],[68.8,24.3],[70.0,25.5],[71.0,27.5],
+[72.5,28.5],[73.8,29.9],[74.5,31.0],[75.0,32.5]];
+
+const COL={ok:"var(--ok)",warn:"var(--warn)",fault:"var(--fault)",offline:"var(--offline)"};
+const LBL={ok:"Normal",warn:"Suspect",fault:"Fault",offline:"Offline"};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- header + stats ---------------- */
+document.getElementById("stamp").innerHTML =
+  "Network status<br>"+esc(D.generated)+"<br>"+D.total_obs.toLocaleString()+" observations screened";
+
+const c=D.counts||{}, n=k=>c[k]||0;
+document.getElementById("stats").innerHTML = [
+  ["Stations monitored", D.stations.length, "", "across 52 districts"],
+  ["Reporting normally", n("ok"), "ok", "clean for the past 7 days"],
+  ["Suspect readings", n("warn"), "warn", "a few flags, worth a look"],
+  ["Sensor faults", n("fault"), "fault", "sustained, needs a technician"],
+  ["No data received", n("offline"), "offline", "comms or power loss"],
+].map(([k,v,cls,note])=>
+  `<div class="stat"><div class="k">${esc(k)}</div><div class="v ${cls}">${v}</div><div class="n">${esc(note)}</div></div>`
+).join("");
+
+/* ---------------- map ---------------- */
+const map=document.getElementById("map");
+let svg='<g class="grat">';
+for(let lo=70;lo<=95;lo+=5) svg+=`<line x1="${px(lo)}" y1="${py(37)}" x2="${px(lo)}" y2="${py(6)}"/>`;
+for(let la=10;la<=35;la+=5) svg+=`<line x1="${px(67)}" y1="${py(la)}" x2="${px(98)}" y2="${py(la)}"/>`;
+svg+='</g><path class="land" d="M'+INDIA.map(p=>px(p[0]).toFixed(1)+" "+py(p[1]).toFixed(1)).join("L")+'Z"/>';
+D.stations.filter(s=>s.st==="fault").forEach(s=>{
+  svg+=`<circle class="halo" cx="${px(s.lon).toFixed(1)}" cy="${py(s.lat).toFixed(1)}" r="11"/>`;});
+const order={ok:0,offline:1,warn:2,fault:3};
+[...D.stations].sort((a,b)=>order[a.st]-order[b.st]).forEach(s=>{
+  svg+=`<circle class="dot" id="d_${s.id}" cx="${px(s.lon).toFixed(1)}" cy="${py(s.lat).toFixed(1)}" `+
+       `r="${s.st==="ok"?3.4:5.2}" fill="${COL[s.st]}" data-id="${s.id}"><title>${esc(s.n)}, ${esc(s.s)} — `+
+       `${LBL[s.st]}${s.r?": "+esc(s.r):""}</title></circle>`;});
+map.innerHTML=svg;
+
+/* ---------------- alert feed ---------------- */
+document.getElementById("alertcount").textContent = "past 12 months \u00b7 longest first \u00b7 "+D.alerts.length+" shown";
+document.getElementById("feed").innerHTML = D.alerts.map(a=>{
+  const sev = a.hours>=24?"fault":a.hours>=6?"warn":"offline";
+  return `<div class="alert" data-id="${a.station_id}">
+    <div class="sev" style="background:${COL[sev]}"></div>
+    <div><div class="who">${esc(a.name)} <span>${esc(a.state)}</span></div>
+         <div class="why">${esc(a.reason)}</div></div>
+    <div class="when">${esc(a.start)}<br>${a.hours} h</div></div>`;}).join("");
+
+document.querySelectorAll(".alert").forEach(el=>el.addEventListener("click",()=>{
+  document.querySelectorAll(".dot.sel").forEach(d=>d.classList.remove("sel"));
+  const dot=document.getElementById("d_"+el.dataset.id);
+  if(dot){dot.classList.add("sel"); dot.scrollIntoView({block:"nearest",behavior:"smooth"});}
+}));
+
+/* ---------------- metrics table ---------------- */
+const m=D.metrics, bt=m.by_fault_type||{};
+const NICE={STUCK:"Stuck / flatline",SPIKE:"Spike",DRIFT:"Calibration drift",
+  DEAD:"No data",INCONSISTENT:"Physically inconsistent",NOISE:"Variance burst"};
+let rows = Object.entries(bt).map(([k,v])=>
+  `<tr><td>${esc(NICE[k]||k)}</td><td class="num">${v.points.toLocaleString()}</td>
+   <td class="num">${(v.recall*100).toFixed(1)}%</td></tr>`).join("");
+document.getElementById("mtable").innerHTML =
+ `<thead><tr><th>Fault type</th><th class="num">Corrupted readings</th><th class="num">Detected</th></tr></thead>
+  <tbody>${rows}
+  <tr><td><b>All fault events</b></td><td class="num">${m.event_level.total} events</td>
+      <td class="num"><b>${(m.event_level.rate*100).toFixed(1)}%</b></td></tr></tbody>`;
+
+/* ---------------- worked-example charts ---------------- */
+const W=460,H=150,ML=34,MR=8,MT=10,MB=18;
+document.getElementById("charts").innerHTML = D.series.map(s=>{
+  const vals=s.v.filter(v=>v!==null);
+  if(!vals.length) return "";
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo||1)*0.12; lo-=pad; hi+=pad;
+  const X=i=>ML+i*(W-ML-MR)/Math.max(1,s.v.length-1);
+  const Y=v=>MT+(hi-v)*(H-MT-MB)/(hi-lo);
+  // shaded band where the injected fault actually was
+  let bands="",st=null;
+  s.truth.concat([false]).forEach((t,i)=>{
+    if(t&&st===null) st=i;
+    if(!t&&st!==null){bands+=`<rect class="truthband" x="${X(st).toFixed(1)}" y="${MT}" `+
+      `width="${Math.max(1.5,X(i-1)-X(st)).toFixed(1)}" height="${H-MT-MB}"/>`; st=null;}
+  });
+  let dpath="",pen=false;
+  s.v.forEach((v,i)=>{ if(v===null){pen=false;return;}
+    dpath += (pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1); pen=true; });
+  const pts=s.v.map((v,i)=>v!==null&&s.flag[i]
+      ? `<circle class="flagpt" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.9"/>`:"").join("");
+  const ticks=[lo,(lo+hi)/2,hi].map(v=>
+    `<line class="ax" x1="${ML}" y1="${Y(v).toFixed(1)}" x2="${W-MR}" y2="${Y(v).toFixed(1)}"/>
+     <text class="axt" x="${ML-5}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end">${v.toFixed(1)}</text>`).join("");
+  const xt=[0,Math.floor(s.t.length/2),s.t.length-1].map((i,k)=>
+    `<text class="axt" x="${X(i).toFixed(1)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}">${esc(s.t[i])}</text>`).join("");
+  return `<div class="chart">
+    <h3>${esc(s.name)} <span class="pill p-fault">${esc(NICE[s.fault_type]||s.fault_type)}</span></h3>
+    <div class="meta">${esc(s.state)} &middot; ${esc(s.param)} &middot; shaded band = the injected fault, red dots = what we flagged</div>
+    <svg class="ts" viewBox="0 0 ${W} ${H}">${bands}${ticks}<path class="ln" d="${dpath}"/>${pts}${xt}</svg>
+    ${s.reason?`<div class="why"><b>Reason given to the operator</b>${esc(s.reason)}</div>`:""}
+  </div>`;}).join("");
+
+document.getElementById("foot").textContent =
+ "Prototype. Station data is simulated from Indian climate normals with physically consistent relationships, "+
+ "then deliberately corrupted with known faults so detection accuracy can be measured rather than asserted. "+
+ "The same pipeline runs unchanged on real station feeds.";
+</script>

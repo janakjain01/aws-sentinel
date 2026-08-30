@@ -1,0 +1,658 @@
+<title>AWS Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:wght@600;700&display=swap">
+<style>
+:root{
+  --ground:#F4F6F8; --panel:#FFFFFF; --panel-2:#EDF1F4; --line:#D6DEE4;
+  --ink:#131A20; --ink-2:#4A5964; --ink-3:#7C8B96;
+  --accent:#0E6E7A; --accent-soft:#D3E7E9;
+  --ok:#2E7D5B; --warn:#B4761A; --fault:#B23A34; --offline:#5C6B77;
+  --ok-bg:#E1F0E8; --warn-bg:#FAEEDA; --fault-bg:#F7E2E0; --offline-bg:#E7EBEE;
+  --grid:#E4EAEF; --shadow:0 1px 2px rgba(19,26,32,.06),0 6px 20px rgba(19,26,32,.05);
+}
+:root:not([data-theme="light"]){ @media (prefers-color-scheme: dark){
+  --ground:#0D1318; --panel:#141C23; --panel-2:#1B252D; --line:#26333D;
+  --ink:#E7EDF1; --ink-2:#9DAEBA; --ink-3:#6B7C88;
+  --accent:#3FB3BF; --accent-soft:#16333A;
+  --ok:#5BBF8E; --warn:#DCA340; --fault:#E0685E; --offline:#6B7C88;
+  --ok-bg:#16302A; --warn-bg:#33280F; --fault-bg:#361E1D; --offline-bg:#1E262C;
+  --grid:#1F2A33; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
+}}
+:root[data-theme="dark"]{
+  --ground:#0D1318; --panel:#141C23; --panel-2:#1B252D; --line:#26333D;
+  --ink:#E7EDF1; --ink-2:#9DAEBA; --ink-3:#6B7C88;
+  --accent:#3FB3BF; --accent-soft:#16333A;
+  --ok:#5BBF8E; --warn:#DCA340; --fault:#E0685E; --offline:#6B7C88;
+  --ok-bg:#16302A; --warn-bg:#33280F; --fault-bg:#361E1D; --offline-bg:#1E262C;
+  --grid:#1F2A33; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:22px 20px 60px;display:flex;flex-direction:column;gap:18px}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:27px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{color:var(--ink-2);font-size:13.5px;margin:3px 0 0;max-width:62ch}
+.stamp{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;color:var(--ink-3);
+  text-transform:uppercase;letter-spacing:.07em;text-align:right}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px 15px;box-shadow:var(--shadow)}
+.stat .k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3)}
+.stat .v{font-size:27px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.15}
+.stat .n{font-size:12px;color:var(--ink-2);margin-top:1px}
+.v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.fault{color:var(--fault)} .v.offline{color:var(--offline)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:940px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);overflow:hidden}
+.card>h2{font-size:12px;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--ink-2);margin:0;padding:13px 16px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card>h2 .hint{text-transform:none;letter-spacing:0;color:var(--ink-3);font-size:11.5px}
+
+#map{display:block;width:100%;height:auto}
+.land{fill:var(--panel-2);stroke:var(--line);stroke-width:1.4;stroke-linejoin:round}
+.grat{stroke:var(--grid);stroke-width:.7}
+.dot{cursor:pointer;stroke:var(--panel);stroke-width:1.1}
+.dot:hover{stroke:var(--ink);stroke-width:1.6}
+.dot.sel{stroke:var(--ink);stroke-width:2.2}
+@keyframes pulse{0%,100%{opacity:.32;r:11}50%{opacity:0;r:17}}
+.halo{fill:var(--fault);animation:pulse 2.4s ease-out infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.halo{animation:none;opacity:.22}}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:11px 16px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink-2)}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.feed{max-height:497px;overflow-y:auto}
+.alert{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:start;
+  padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.alert:last-child{border-bottom:0}
+.alert:hover{background:var(--panel-2)}
+.alert .sev{width:7px;align-self:stretch;border-radius:3px;min-height:34px}
+.alert .who{font-weight:600;font-size:13.5px}
+.alert .who span{font-weight:400;color:var(--ink-3);font-size:12px}
+.alert .why{color:var(--ink-2);font-size:12.5px;margin-top:1px}
+.alert .when{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);
+  text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.pill{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;
+  letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;vertical-align:1px}
+.p-ok{background:var(--ok-bg);color:var(--ok)} .p-warn{background:var(--warn-bg);color:var(--warn)}
+.p-fault{background:var(--fault-bg);color:var(--fault)} .p-offline{background:var(--offline-bg);color:var(--offline)}
+
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px 10px;box-shadow:var(--shadow)}
+.chart h3{margin:0;font-size:14px;font-weight:600}
+.chart .meta{font-size:12px;color:var(--ink-2);margin:2px 0 9px}
+.chart .why{font-size:12.5px;color:var(--ink);background:var(--panel-2);border-radius:6px;
+  padding:7px 10px;margin-top:9px}
+.chart .why b{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:2px;font-weight:500}
+svg.ts{display:block;width:100%;height:auto}
+.ln{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
+.truthband{fill:var(--fault);opacity:.09}
+.flagpt{fill:var(--fault)}
+.ax{stroke:var(--grid);stroke-width:1}
+.axt{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--ink-3)}
+
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 16px;border-bottom:1px solid var(--line)}
+th{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500}
+td.num{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+.foot{color:var(--ink-3);font-size:12px;max-width:80ch}
+.scroll{overflow-x:auto}
+</style><style>
+/* ---- filter bar ---- */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:11px 14px;box-shadow:var(--shadow)}
+.filters .lab{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3);margin-right:2px}
+.chip{font-size:12px;padding:4px 10px;border-radius:20px;cursor:pointer;user-select:none;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--ink-3)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip b{width:8px;height:8px;border-radius:50%;display:inline-block}
+.filters select,.filters input{font:inherit;font-size:12.5px;color:var(--ink);
+  background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+.filters input{min-width:170px}
+.filters select:focus,.filters input:focus,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.filters .count{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3)}
+.clearbtn{font-size:11.5px;color:var(--accent);background:none;border:0;cursor:pointer;padding:4px}
+
+/* ---- threshold explorer ---- */
+.thr{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;padding:16px}
+@media(max-width:820px){.thr{grid-template-columns:1fr}}
+.thr .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.ro{background:var(--panel-2);border-radius:8px;padding:10px 12px}
+.ro .k{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3)}
+.ro .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
+.thr .note{font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.thr .note b{color:var(--ink)}
+.prc{fill:none;stroke:var(--accent);stroke-width:1.6}
+.prc.dim{stroke:var(--ink-3);stroke-dasharray:3 3;stroke-width:1.1}
+.prmark{fill:var(--accent)}
+
+/* ---- neighbour comparison ---- */
+.nbrband{fill:var(--accent);opacity:.13}
+.nbrline{fill:none;stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:4 3}
+.meline{fill:none;stroke:var(--fault);stroke-width:1.7}
+.chart.wide{grid-column:1/-1}
+
+/* ---- misses ---- */
+.miss{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;
+  padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.miss:last-child{border-bottom:0}
+.miss:hover{background:var(--panel-2)}
+.miss .who{font-weight:600;font-size:13px}
+.miss .what{font-size:12.5px;color:var(--ink-2)}
+.miss .dur{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3)}
+.good{padding:20px 16px;color:var(--ok);font-size:13px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AWS Sentinel</h1>
+      <p class="sub">Live health monitoring for India's automatic weather station network.
+        Every reading is screened against physical law, the station's own history, and its
+        neighbours &mdash; and every flag carries a reason.</p>
+    </div>
+    <div class="stamp" id="stamp">connecting&hellip;</div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filters" id="filters">
+    <span class="lab">State</span>
+    <select id="fState"><option value="">All states</option></select>
+    <span class="lab">Status</span>
+    <span id="fStatus"></span>
+    <span class="lab">Fault</span>
+    <span id="fType"></span>
+    <input id="fText" type="search" placeholder="Search station or reason&hellip;" aria-label="Search">
+    <button class="clearbtn" id="fClear" type="button">Clear</button>
+    <span class="count" id="fCount"></span>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Station network<span class="hint">click a station to inspect it</span></h2>
+      <svg id="map" viewBox="34 24 562 556" role="img" aria-label="Weather stations across India"></svg>
+      <div class="legend">
+        <span><b style="background:var(--ok)"></b>Reporting normally</span>
+        <span><b style="background:var(--warn)"></b>Suspect readings</span>
+        <span><b style="background:var(--fault)"></b>Sensor fault</span>
+        <span><b style="background:var(--offline)"></b>No data received</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Fault episodes<span class="hint" id="epcount"></span></h2>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <div class="card" id="detailcard" hidden>
+    <h2><span id="detailtitle">Station</span><span class="hint" id="detailhint"></span></h2>
+    <div id="detail"></div>
+  </div>
+
+  <div class="card" id="thrCard">
+    <h2>Where to set the threshold<span class="hint">drag it &mdash; every number moves with you</span></h2>
+    <div class="thr">
+      <div>
+        <div class="readouts" id="thrOut"></div>
+        <input type="range" id="thrSlider" min="0.02" max="0.98" step="0.02" value="0.40"
+               aria-label="Model decision threshold">
+        <div class="note" id="thrNote"></div>
+      </div>
+      <div>
+        <svg id="prcurve" viewBox="0 0 260 196" role="img"
+             aria-label="Precision against recall as the threshold moves"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Detection performance<span class="hint">on stations held out of model training</span></h2>
+    <div class="scroll"><table id="mtable"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>What it missed<span class="hint" id="misshint"></span></h2>
+    <div id="missed"></div>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const API = "";
+const COL  = {ok:"var(--ok)", suspect:"var(--warn)", fault:"var(--fault)", offline:"var(--offline)"};
+const LBL  = {ok:"Normal", suspect:"Suspect", fault:"Fault", offline:"Offline"};
+const esc  = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NICE = {STUCK:"Stuck / flatline", SPIKE:"Spike", DRIFT:"Calibration drift",
+              DEAD:"No data", INCONSISTENT:"Physically inconsistent", NOISE:"Variance burst"};
+
+const LON0=67.0, LAT1=36.2, S=19.4, CF=Math.cos(21*Math.PI/180), PAD=26;
+const px = lon => (lon-LON0)*CF*S + PAD;
+const py = lat => (LAT1-lat)*S + PAD;
+const INDIA=[[74.0,34.6],[75.5,32.5],[76.5,31.0],[78.5,30.5],[79.5,30.0],[80.5,29.5],[82.0,28.3],
+[84.0,27.5],[86.0,26.5],[88.0,26.8],[89.5,26.7],[91.5,26.8],[92.5,27.8],[94.5,28.0],[96.5,28.5],
+[97.3,28.2],[97.0,27.0],[96.0,26.0],[95.0,25.0],[94.5,24.0],[93.5,23.0],[92.5,22.0],[92.0,21.5],
+[91.5,22.5],[89.8,21.8],[88.0,21.6],[87.0,21.5],[86.5,20.5],[85.0,19.5],[84.0,18.5],[82.5,17.0],
+[81.0,16.3],[80.3,15.8],[80.2,13.5],[79.9,12.0],[79.8,10.3],[79.0,9.3],[78.2,8.9],[77.5,8.1],
+[76.6,9.0],[75.8,11.2],[74.8,12.8],[74.0,14.5],[73.5,15.8],[72.9,17.5],[72.8,19.0],[72.7,20.5],
+[72.6,21.5],[72.0,21.2],[70.5,20.9],[69.0,22.0],[68.2,23.6],[68.8,24.3],[70.0,25.5],[71.0,27.5],
+[72.5,28.5],[73.8,29.9],[74.5,31.0],[75.0,32.5]];
+
+const fmt = iso => { if(!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}); };
+
+let selected = null, mapDrawn = false;
+const FILTERS = {state:"", status:new Set(), type:new Set(), q:""};
+
+function classify(reason){
+  const r = (reason||"").toLowerCase();
+  if(!r) return "";
+  if(r.includes("no data")) return "DEAD";
+  if(r.includes("frozen")) return "STUCK";
+  if(r.includes("drifted") || r.includes("differs from neighbouring")) return "DRIFT";
+  if(r.includes("jumped") || r.includes("outside the physically possible")) return "SPIKE";
+  if(r.includes("impossible") || r.includes("humidity is very low")) return "INCONSISTENT";
+  if(r.includes("scatter")) return "NOISE";
+  return "OTHER";
+}
+
+function passes(s){
+  if(FILTERS.state && s.state !== FILTERS.state) return false;
+  if(FILTERS.status.size && !FILTERS.status.has(s.status)) return false;
+  if(FILTERS.type.size && !FILTERS.type.has(classify(s.reason))) return false;
+  if(FILTERS.q){
+    const hay = (s.name+" "+s.state+" "+(s.reason||"")).toLowerCase();
+    if(!hay.includes(FILTERS.q)) return false;
+  }
+  return true;
+}
+
+async function get(path){
+  const r = await fetch(API+path, {cache:"no-store"});
+  if(!r.ok) throw new Error(path+" -> "+r.status);
+  return r.json();
+}
+
+/* ------------------------------------------------------------------ header */
+function renderStatus(s){
+  const c = s.counts||{}, n = k => c[k]||0;
+  document.getElementById("stamp").innerHTML =
+    "Network time<br><b>"+esc(fmt(s.clock))+" IST</b><br>"+
+    (s.readings_received||0).toLocaleString()+" readings received";
+  document.getElementById("stats").innerHTML = [
+    ["Stations monitored", s.stations||0, "", "reporting into the service"],
+    ["Reporting normally", n("ok"), "ok", "clean for the past 7 days"],
+    ["Suspect readings", n("suspect"), "warn", "a few flags, worth a look"],
+    ["Sensor faults", n("fault"), "fault", "sustained, needs a technician"],
+    ["No data received", n("offline"), "offline", "comms or power loss"],
+  ].map(([k,v,cls,note]) =>
+    `<div class="stat"><div class="k">${esc(k)}</div><div class="v ${cls}">${v}</div>
+     <div class="n">${esc(note)}</div></div>`).join("");
+}
+
+/* --------------------------------------------------------------------- map */
+function renderMap(all){
+  const stations = all.filter(passes);
+  const dim = all.filter(s => !passes(s));
+  const map = document.getElementById("map");
+  if(!mapDrawn){
+    let g = '<g class="grat">';
+    for(let lo=70; lo<=95; lo+=5) g += `<line x1="${px(lo)}" y1="${py(37)}" x2="${px(lo)}" y2="${py(6)}"/>`;
+    for(let la=10; la<=35; la+=5) g += `<line x1="${px(67)}" y1="${py(la)}" x2="${px(98)}" y2="${py(la)}"/>`;
+    g += '</g><path class="land" d="M'+INDIA.map(p=>px(p[0]).toFixed(1)+" "+py(p[1]).toFixed(1)).join("L")+'Z"/>';
+    map.innerHTML = g + '<g id="halos"></g><g id="dots"></g>';
+    mapDrawn = true;
+  }
+  document.getElementById("fCount").textContent =
+    stations.length === all.length ? all.length+" stations"
+                                   : stations.length+" of "+all.length+" stations";
+  document.getElementById("halos").innerHTML = stations.filter(s=>s.status==="fault")
+    .map(s=>`<circle class="halo" cx="${px(s.lon).toFixed(1)}" cy="${py(s.lat).toFixed(1)}" r="11"/>`).join("");
+  const order = {ok:0, offline:1, suspect:2, fault:3};
+  const ghosts = dim.map(s=>
+    `<circle cx="${px(s.lon).toFixed(1)}" cy="${py(s.lat).toFixed(1)}" r="2.2"
+      fill="var(--ink-3)" opacity="0.16"/>`).join("");
+  document.getElementById("dots").innerHTML = ghosts + [...stations]
+    .sort((a,b)=>order[a.status]-order[b.status]).map(s=>
+      `<circle class="dot${s.id===selected?" sel":""}" id="d_${s.id}" data-id="${s.id}"
+        cx="${px(s.lon).toFixed(1)}" cy="${py(s.lat).toFixed(1)}"
+        r="${s.status==="ok"?3.4:5.2}" fill="${COL[s.status]}"><title>${esc(s.name)}, ${esc(s.state)} — ${LBL[s.status]}${s.reason?": "+esc(s.reason):""}</title></circle>`).join("");
+  document.querySelectorAll("#dots .dot").forEach(d =>
+    d.addEventListener("click", () => openStation(d.dataset.id)));
+}
+
+/* ------------------------------------------------------------------- feed */
+function renderEpisodes(all){
+  const byId = Object.fromEntries((window.__stations||[]).map(s=>[s.id,s]));
+  const eps = all.filter(e=>{
+    const s = byId[e.id];
+    if(FILTERS.state && (!s || s.state !== FILTERS.state)) return false;
+    if(FILTERS.status.size && !FILTERS.status.has(e.status)) return false;
+    if(FILTERS.type.size && !FILTERS.type.has(classify(e.reason))) return false;
+    if(FILTERS.q){
+      const hay = (e.name+" "+e.state+" "+e.reason).toLowerCase();
+      if(!hay.includes(FILTERS.q)) return false;
+    }
+    return true;
+  });
+  document.getElementById("epcount").textContent =
+    eps.length ? eps.length+" open · most severe first" : "none open";
+  document.getElementById("feed").innerHTML = eps.map(a=>`
+    <div class="alert" data-id="${a.id}">
+      <div class="sev" style="background:${COL[a.status]||"var(--warn)"}"></div>
+      <div><div class="who">${esc(a.name)} <span>${esc(a.state)}</span></div>
+           <div class="why">${esc(a.reason)}</div></div>
+      <div class="when">${esc(fmt(a.start))}<br>${a.hours} h</div>
+    </div>`).join("") || '<div style="padding:22px 16px;color:var(--ink-3)">No faults detected in the current window.</div>';
+  document.querySelectorAll(".alert").forEach(el =>
+    el.addEventListener("click", () => openStation(el.dataset.id)));
+}
+
+/* ------------------------------------------------------- station drill-down */
+const PARAMS = [["temp_c","Temperature","°C"], ["rh_pct","Humidity","%"],
+                ["pressure_hpa","Pressure","hPa"], ["wind_speed_ms","Wind speed","m/s"]];
+
+function chart(rows, key, label, unit, faults){
+  const W=440,H=132,ML=40,MR=10,MT=10,MB=20;
+  const vals = rows.map(r=>r[key]).filter(v=>v!==null&&v!==undefined);
+  if(!vals.length) return "";
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo||1)*0.12; lo-=pad; hi+=pad;
+  const X = i => ML+i*(W-ML-MR)/Math.max(1,rows.length-1);
+  const Y = v => MT+(hi-v)*(H-MT-MB)/(hi-lo);
+  const t = rows.map(r=>new Date(r.ts).getTime());
+  let bands = "";
+  faults.forEach(f=>{
+    const a=new Date(f.start_ts).getTime(), b=new Date(f.end_ts).getTime();
+    let i0=-1,i1=-1;
+    t.forEach((v,i)=>{ if(v>=a&&v<=b){ if(i0<0)i0=i; i1=i; } });
+    if(i0>=0) bands += `<rect class="truthband" x="${X(i0).toFixed(1)}" y="${MT}"
+      width="${Math.max(1.5,X(i1)-X(i0)).toFixed(1)}" height="${H-MT-MB}"/>`;
+  });
+  let d="",pen=false;
+  rows.forEach((r,i)=>{ const v=r[key];
+    if(v===null||v===undefined){pen=false;return;}
+    d += (pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1); pen=true; });
+  const pts = rows.map((r,i)=> (r.flagged && r[key]!=null)
+    ? `<circle class="flagpt" cx="${X(i).toFixed(1)}" cy="${Y(r[key]).toFixed(1)}" r="1.9"/>`:"").join("");
+  const ticks = [lo,(lo+hi)/2,hi].map(v=>
+    `<line class="ax" x1="${ML}" y1="${Y(v).toFixed(1)}" x2="${W-MR}" y2="${Y(v).toFixed(1)}"/>
+     <text class="axt" x="${ML-5}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end">${v.toFixed(1)}</text>`).join("");
+  const xt = [0, Math.floor(rows.length/2), rows.length-1].map((i,k)=>
+    `<text class="axt" x="${X(i).toFixed(1)}" y="${H-5}"
+      text-anchor="${k===0?"start":k===2?"end":"middle"}">${esc(fmt(rows[i].ts))}</text>`).join("");
+  return `<div class="chart"><h3>${esc(label)} <span style="color:var(--ink-3);font-weight:400">${esc(unit)}</span></h3>
+    <svg class="ts" viewBox="0 0 ${W} ${H}">${bands}${ticks}<path class="ln" d="${d}"/>${pts}${xt}</svg></div>`;
+}
+
+async function openStation(id){
+  selected = id;
+  const card = document.getElementById("detailcard");
+  card.hidden = false;
+  document.getElementById("detail").innerHTML =
+    '<div style="padding:26px 16px;color:var(--ink-3)">Loading…</div>';
+  card.scrollIntoView({behavior:"smooth", block:"nearest"});
+  let d;
+  try { d = await get("/api/station/"+encodeURIComponent(id)+"?hours=336"); }
+  catch(e){ document.getElementById("detail").innerHTML =
+      '<div style="padding:26px 16px;color:var(--fault)">Could not load '+esc(id)+'.</div>'; return; }
+  const st = d.station, rows = d.readings, faults = d.injected_faults||[];
+  document.getElementById("detailtitle").textContent = st.name+" — "+st.state;
+  document.getElementById("detailhint").textContent =
+    "last 14 days · " + (faults.length ? faults.map(f=>NICE[f.fault_type]||f.fault_type).join(", ")
+                                            : "no injected fault in this station");
+  const flagged = rows.filter(r=>r.flagged);
+  const reasons = [...new Set(flagged.map(r=>r.reason).filter(Boolean))].slice(0,4);
+  const head = `<div style="padding:13px 16px;border-bottom:1px solid var(--line);display:flex;
+      gap:22px;flex-wrap:wrap;align-items:center">
+    <span class="pill p-${flagged.length?"fault":"ok"}">${flagged.length?flagged.length+" flagged readings":"clean"}</span>
+    <span style="font-size:12.5px;color:var(--ink-2)">elevation ${Math.round(st.elevation_m)} m · ${esc(st.climate_zone.replace(/_/g," "))}</span>
+    ${reasons.map(r=>`<span style="font-size:12.5px;color:var(--ink)">${esc(r)}</span>`).join("")}
+  </div>`;
+  let nb = "";
+  try { nb = neighbourChart(await get("/api/neighbours/"+encodeURIComponent(id))); }
+  catch(e) { nb = ""; }
+  document.getElementById("detail").innerHTML = head +
+    '<div class="charts" style="padding:16px">' +
+    PARAMS.map(([k,l,u])=>chart(rows,k,l,u,faults)).join("") + nb + '</div>';
+  renderMap(window.__stations||[]);
+}
+
+
+/* --------------------------------------------------- filter bar behaviour */
+const STATUS_CHIPS = [["fault","Fault","var(--fault)"], ["suspect","Suspect","var(--warn)"],
+                      ["offline","Offline","var(--offline)"], ["ok","Normal","var(--ok)"]];
+const TYPE_CHIPS = [["STUCK","Stuck"], ["SPIKE","Spike"], ["DRIFT","Drift"],
+                    ["DEAD","No data"], ["INCONSISTENT","Inconsistent"], ["NOISE","Noise"]];
+
+function buildFilters(stations){
+  const sel = document.getElementById("fState");
+  if(sel.options.length <= 1){
+    [...new Set(stations.map(s=>s.state))].sort().forEach(st=>{
+      const o = document.createElement("option"); o.value = o.textContent = st; sel.add(o); });
+    sel.addEventListener("change", ()=>{ FILTERS.state = sel.value; redraw(); });
+
+    document.getElementById("fStatus").innerHTML = STATUS_CHIPS.map(([k,l,c])=>
+      `<span class="chip" data-k="${k}" tabindex="0"><b style="background:${c}"></b>${l}</span>`).join(" ");
+    document.getElementById("fType").innerHTML = TYPE_CHIPS.map(([k,l])=>
+      `<span class="chip" data-t="${k}" tabindex="0">${l}</span>`).join(" ");
+
+    const toggle = (el, set, key) => {
+      const v = el.dataset[key];
+      if(set.has(v)){ set.delete(v); el.classList.remove("on"); }
+      else { set.add(v); el.classList.add("on"); }
+      redraw();
+    };
+    document.querySelectorAll("#fStatus .chip").forEach(el=>{
+      const go = ()=>toggle(el, FILTERS.status, "k");
+      el.addEventListener("click", go);
+      el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} });
+    });
+    document.querySelectorAll("#fType .chip").forEach(el=>{
+      const go = ()=>toggle(el, FILTERS.type, "t");
+      el.addEventListener("click", go);
+      el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} });
+    });
+
+    const txt = document.getElementById("fText");
+    txt.addEventListener("input", ()=>{ FILTERS.q = txt.value.trim().toLowerCase(); redraw(); });
+    document.getElementById("fClear").addEventListener("click", ()=>{
+      FILTERS.state=""; FILTERS.q=""; FILTERS.status.clear(); FILTERS.type.clear();
+      sel.value=""; txt.value="";
+      document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));
+      redraw();
+    });
+  }
+}
+
+function redraw(){
+  renderMap(window.__stations||[]);
+  renderEpisodes(window.__episodes||[]);
+}
+
+/* ------------------------------------------------ threshold trade-off tool */
+let CURVE = null;
+
+function renderThreshold(t){
+  if(!CURVE || !CURVE.points) return;
+  const near = m => CURVE.points.filter(p=>p.mode===m)
+      .reduce((a,b)=> Math.abs(b.t-t) < Math.abs(a.t-t) ? b : a);
+  const h = near("hybrid");
+  document.getElementById("thrOut").innerHTML = [
+    ["Precision", (h.precision*100).toFixed(1)+"%", "of alerts are real faults"],
+    ["Recall", (h.recall*100).toFixed(1)+"%", "of faulty readings caught"],
+    ["Alerts raised", h.flagged.toLocaleString(), "in this window"],
+  ].map(([k,v,n])=>`<div class="ro"><div class="k">${k}</div><div class="v">${v}</div>
+      <div class="n" style="font-size:10.5px;color:var(--ink-3)">${n}</div></div>`).join("");
+
+  const best = CURVE.points.filter(p=>p.mode==="hybrid")
+      .reduce((a,b)=> b.f1 > a.f1 ? b : a);
+  document.getElementById("thrNote").innerHTML =
+    `Model threshold <b>${t.toFixed(2)}</b>. Lower it and you catch more faults but bury the
+     operator in false alarms; raise it and the queue stays trustworthy while things slip through.
+     On <em>this</em> window the best F1 falls at <b>${best.t.toFixed(2)}</b>; the shipped default of
+     <b>0.40</b> was fixed on the held-out stations instead &mdash; the honest reason the two differ is
+     that the best threshold depends on which slice you measure, which is why it is set once, on data
+     the model never saw, rather than tuned to whatever is on screen.
+     The physics rules run underneath at every setting, so
+     <b>${CURVE.rules_only.flagged.toLocaleString()}</b> readings stay flagged by rule alone
+     even at threshold 1.00.`;
+
+  const W=260,H=196,ML=40,MR=10,MT=16,MB=30;
+  const X = r => ML + r*(W-ML-MR);
+  const Y = p => MT + (1-p)*(H-MT-MB);
+  const pts = CURVE.points.filter(p=>p.mode==="hybrid").sort((a,b)=>a.recall-b.recall);
+  const path = pts.map((p,i)=>(i?"L":"M")+X(p.recall).toFixed(1)+" "+Y(p.precision).toFixed(1)).join("");
+  const mpts = CURVE.points.filter(p=>p.mode==="model").sort((a,b)=>a.recall-b.recall);
+  const mpath = mpts.map((p,i)=>(i?"L":"M")+X(p.recall).toFixed(1)+" "+Y(p.precision).toFixed(1)).join("");
+  const grid = [0,0.25,0.5,0.75,1].map(v=>
+    `<line class="ax" x1="${ML}" y1="${Y(v).toFixed(1)}" x2="${W-MR}" y2="${Y(v).toFixed(1)}"/>
+     <text class="axt" x="${ML-4}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end">${(v*100).toFixed(0)}</text>`).join("");
+  const xax = [0,0.5,1].map(v=>
+    `<text class="axt" x="${X(v).toFixed(1)}" y="${H-16}" text-anchor="middle">${(v*100).toFixed(0)}</text>`).join("");
+  document.getElementById("prcurve").innerHTML =
+    `${grid}<path class="prc dim" d="${mpath}"/><path class="prc" d="${path}"/>
+     <circle class="prmark" cx="${X(h.recall).toFixed(1)}" cy="${Y(h.precision).toFixed(1)}" r="4"/>
+     ${xax}
+     <text class="axt" x="${(ML+(W-MR))/2}" y="${H-3}" text-anchor="middle">recall %</text>
+     <text class="axt" transform="translate(11,${(MT+H-MB)/2}) rotate(-90)"
+       text-anchor="middle">precision %</text>`;
+}
+
+/* --------------------------------------------- what the system did not catch */
+function renderMissed(d){
+  const hint = document.getElementById("misshint");
+  const box = document.getElementById("missed");
+  if(!d || !d.total){ hint.textContent=""; box.innerHTML=""; return; }
+  hint.textContent = `${d.caught} of ${d.total} injected faults caught in this window · ${(d.rate*100).toFixed(1)}%`;
+  if(!d.missed.length){
+    box.innerHTML = '<div class="good">Nothing missed in the current window.</div>'; return;
+  }
+  box.innerHTML = d.missed.map(m=>`
+    <div class="miss" data-id="${m.id}">
+      <span class="pill p-warn">${esc(NICE[m.fault_type]||m.fault_type)}</span>
+      <div><div class="who">${esc(m.name)} <span style="font-weight:400;color:var(--ink-3)">${esc(m.state)}</span></div>
+           <div class="what">${esc(m.param)} · injected ${esc(fmt(m.start))}</div></div>
+      <div class="dur">${m.hours} h</div>
+    </div>`).join("");
+  document.querySelectorAll(".miss").forEach(el =>
+    el.addEventListener("click", ()=>openStation(el.dataset.id)));
+}
+
+/* ------------------------------------------------ station against neighbours */
+function neighbourChart(d){
+  if(!d || !d.points || d.points.length < 5) return "";
+  const P = d.points, W=920, H=190, ML=44, MR=12, MT=12, MB=22;
+  const all = P.flatMap(p=>[p.lo,p.hi,p.station]);
+  let lo=Math.min(...all), hi=Math.max(...all); const pad=(hi-lo||1)*0.1; lo-=pad; hi+=pad;
+  const X = i => ML+i*(W-ML-MR)/Math.max(1,P.length-1);
+  const Y = v => MT+(hi-v)*(H-MT-MB)/(hi-lo);
+  const band = P.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.hi).toFixed(1)).join("")
+             + P.slice().reverse().map((p,i)=>"L"+X(P.length-1-i).toFixed(1)+" "+Y(p.lo).toFixed(1)).join("") + "Z";
+  const nbr = P.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.neighbours).toFixed(1)).join("");
+  const me  = P.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.station).toFixed(1)).join("");
+  const ticks = [lo,(lo+hi)/2,hi].map(v=>
+    `<line class="ax" x1="${ML}" y1="${Y(v).toFixed(1)}" x2="${W-MR}" y2="${Y(v).toFixed(1)}"/>
+     <text class="axt" x="${ML-5}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end">${v.toFixed(1)}</text>`).join("");
+  const xt = [0, Math.floor(P.length/2), P.length-1].map((i,k)=>
+    `<text class="axt" x="${X(i).toFixed(1)}" y="${H-5}"
+      text-anchor="${k===0?"start":k===2?"end":"middle"}">${esc(fmt(P[i].ts))}</text>`).join("");
+  return `<div class="chart wide">
+    <h3>This station against its five nearest
+      <span style="color:var(--ink-3);font-weight:400">temperature, corrected to a common elevation</span></h3>
+    <div class="meta">Shaded band = the spread of the neighbours · dashed = their median ·
+      red = this station. ${d.neighbours.map(n=>esc(n.name)+" "+n.km+" km").join(" · ")}</div>
+    <svg class="ts" viewBox="0 0 ${W} ${H}">${ticks}
+      <path class="nbrband" d="${band}"/><path class="nbrline" d="${nbr}"/>
+      <path class="meline" d="${me}"/>${xt}</svg>
+    <div class="why"><b>Why this matters</b>Real weather moves the whole region together, so the
+      red line should sit inside the band. A sensor that has drifted pulls away from every
+      neighbour at once and stays there &mdash; which is exactly what the drift test measures.</div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------- metrics */
+function renderMetrics(m){
+  if(!m || !m.event_level_by_type){ document.getElementById("mtable").innerHTML=""; return; }
+  const ev = m.event_level_by_type, pr = m.point_recall_by_type||{};
+  const rows = Object.keys(ev.hybrid||{}).map(k=>`<tr>
+      <td>${esc(NICE[k]||k)}</td>
+      <td class="num">${(pr[k]?pr[k].points:0).toLocaleString()}</td>
+      <td class="num">${(ev.rules[k]*100).toFixed(0)}%</td>
+      <td class="num">${(ev.ml[k]*100).toFixed(0)}%</td>
+      <td class="num"><b>${(ev.hybrid[k]*100).toFixed(0)}%</b></td></tr>`).join("");
+  const o = m.event_level_overall||{};
+  document.getElementById("mtable").innerHTML =
+   `<thead><tr><th>Fault type</th><th class="num">Corrupted readings</th>
+     <th class="num">Rules</th><th class="num">Model</th><th class="num">Both</th></tr></thead>
+    <tbody>${rows}
+    <tr><td><b>All fault events</b></td><td class="num">${m.n_events} events</td>
+      <td class="num">${(o.rules*100).toFixed(1)}%</td>
+      <td class="num">${(o.ml*100).toFixed(1)}%</td>
+      <td class="num"><b>${(o.hybrid*100).toFixed(1)}%</b></td></tr></tbody>`;
+  document.getElementById("foot").textContent =
+    "Prototype. Station data is simulated from Indian climate normals with physically consistent "+
+    "relationships, then deliberately corrupted with faults of known type, time and size so that "+
+    "detection accuracy can be measured rather than asserted. The model was trained on "+
+    m.n_train_stations+" stations and every number above is from the "+m.n_test_stations+
+    " it never saw. The same engine runs unchanged on real station feeds.";
+}
+
+/* ------------------------------------------------------------------- loop */
+async function refresh(){
+  try{
+    const [s, st, ep] = await Promise.all([
+      get("/api/status"), get("/api/stations"), get("/api/episodes?limit=60")]);
+    window.__stations = st; window.__episodes = ep;
+    buildFilters(st);
+    renderStatus(s); renderMap(st); renderEpisodes(ep);
+    document.getElementById("stamp").classList.remove("stale");
+  }catch(e){
+    document.getElementById("stamp").innerHTML =
+      "<b style='color:var(--fault)'>Service unreachable</b><br>start the API, then reload";
+  }
+}
+
+(async function(){
+  await refresh();
+  try { renderMetrics(await get("/api/metrics")); } catch(e){}
+  try {
+    CURVE = await get("/api/curve");
+    if(!CURVE || !CURVE.points || !CURVE.points.length){
+      // the curve is written during a screening pass; if none has run since this
+      // build, say so rather than showing a slider that moves nothing
+      document.getElementById("thrCard").innerHTML =
+        '<h2>Where to set the threshold</h2><div style="padding:20px 16px;color:var(--ink-2);font-size:13px">' +
+        'No precision/recall curve stored yet. Run <code>python scripts/replay.py --once</code> ' +
+        'to compute it, then reload this page.</div>';
+    } else {
+      const sl = document.getElementById("thrSlider");
+      renderThreshold(parseFloat(sl.value));
+      sl.addEventListener("input", ()=>renderThreshold(parseFloat(sl.value)));
+    }
+  } catch(e){
+    document.getElementById("thrCard").hidden = true;
+  }
+  try { renderMissed(await get("/api/missed")); } catch(e){}
+  setInterval(refresh, 5000);
+})();
+</script>

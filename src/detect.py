@@ -16,7 +16,7 @@ from sklearn.ensemble import IsolationForest
 
 from physics import dew_point_from_rh, expected_station_pressure
 
-PARAMS = ["temp_c", "rh_pct", "pressure_hpa", "wind_speed_ms"]
+PARAMS = ["temp_c", "rh_pct", "pressure_hpa"]
 
 # hard physical / instrumental limits (India-appropriate)
 RANGE = {

@@ -1,0 +1,72 @@
+{
+  "n_readings": 3429,
+  "overall_accuracy": 0.7206,
+  "off_menu_share": 0.2015,
+  "per_class": {
+    "INCONSISTENT": {
+      "n": 1002,
+      "correct": 1002,
+      "accuracy": 1.0,
+      "confused_with": {
+        "INCONSISTENT": 1002
+      }
+    },
+    "STUCK": {
+      "n": 842,
+      "correct": 822,
+      "accuracy": 0.9762,
+      "confused_with": {
+        "STUCK": 822,
+        "STATISTICAL": 18,
+        "INCONSISTENT": 1,
+        "DRIFT": 1
+      }
+    },
+    "NOISE": {
+      "n": 623,
+      "correct": 169,
+      "accuracy": 0.2713,
+      "confused_with": {
+        "STATISTICAL": 342,
+        "NOISE": 169,
+        "SPIKE": 74,
+        "INCONSISTENT": 21,
+        "DRIFT": 15,
+        "OUT_OF_RANGE": 2
+      }
+    },
+    "DRIFT": {
+      "n": 517,
+      "correct": 53,
+      "accuracy": 0.1025,
+      "confused_with": {
+        "STATISTICAL": 165,
+        "OUT_OF_RANGE": 157,
+        "INCONSISTENT": 130,
+        "DRIFT": 53,
+        "SPIKE": 12
+      }
+    },
+    "SPIKE": {
+      "n": 24,
+      "correct": 4,
+      "accuracy": 0.1667,
+      "confused_with": {
+        "DRIFT": 5,
+        "NOISE": 5,
+        "OUT_OF_RANGE": 5,
+        "SPIKE": 4,
+        "INCONSISTENT": 3,
+        "STATISTICAL": 2
+      }
+    },
+    "DEAD": {
+      "n": 421,
+      "correct": 421,
+      "accuracy": 1.0,
+      "confused_with": {
+        "DEAD": 421
+      }
+    }
+  }
+}

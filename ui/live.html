@@ -158,7 +158,42 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .miss .what{font-size:12.5px;color:var(--ink-2)}
 .miss .dur{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3)}
 .good{padding:20px 16px;color:var(--ok);font-size:13px}
+</style><style>
+/* ---- response layer panels ---- */
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+/* --- operator panels: feedback, readiness, alerts ------------------------ */
+.sev{display:inline-block;min-width:60px;text-align:center;padding:1px 7px;border-radius:9px;
+  font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.sev-critical{background:rgba(178,58,52,.13);color:var(--fault)}
+.sev-warning{background:rgba(192,86,14,.13);color:var(--warn)}
+.sev-info{background:rgba(90,103,114,.13);color:var(--ink-2)}
+.prov{display:inline-block;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:700;
+  background:rgba(192,86,14,.13);color:var(--warn);letter-spacing:.03em}
+.fbtn{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:6px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.fbtn:hover{border-color:var(--ink-3)}
+.fbtn.yes{color:var(--fault)} .fbtn.no{color:var(--ok)}
+.fbtn[disabled]{opacity:.45;cursor:default}
+.bar{height:5px;border-radius:3px;background:var(--grid);overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;background:var(--ink-3)}
+.empty{padding:22px 16px;color:var(--ink-3);font-size:12.5px}
+.rowline{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;
+  padding:9px 16px;border-bottom:1px solid var(--line)}
+.rowline:last-child{border-bottom:0}
+.rowline .what{font-weight:600;font-size:12.5px}
+.rowline .sub{font-size:11.5px;color:var(--ink-2)}
+.rowline .num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-variant-numeric:tabular-nums;
+  color:var(--ink);white-space:nowrap}
+.cause{display:inline-block;width:9px;height:9px;border-radius:2px}
+.qbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:0 16px 10px}
+.qbar span{display:block}
+.qkey{display:flex;flex-wrap:wrap;gap:12px;padding:0 16px 12px;font-size:11.5px;color:var(--ink-2)}
+.qkey b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.rc{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.05em;
+  padding:1px 6px;border-radius:3px;background:var(--panel-2);color:var(--ink-2);margin-right:6px}
+.act{font-size:11.5px;color:var(--accent);margin-top:2px}
 </style>
+
 
 <div class="wrap">
   <header>
@@ -169,6 +204,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
         neighbours &mdash; and every flag carries a reason.</p>
     </div>
     <div class="stamp" id="stamp">connecting&hellip;</div>
+    <div class="stamp" id="health" style="margin-top:8px"></div>
   </header>
 
   <div class="stats" id="stats"></div>
@@ -229,6 +265,37 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
     <div class="scroll"><table id="mtable"></table></div>
   </div>
 
+  <div class="trio">
+    <div class="card">
+      <h2>Root cause<span class="hint">what is actually wrong</span></h2>
+      <div id="causes"></div>
+    </div>
+    <div class="card">
+      <h2>Predicted maintenance<span class="hint" id="mainthint"></span></h2>
+      <div id="maint"></div>
+    </div>
+    <div class="card">
+      <h2>Quality-controlled feed<span class="hint">what downstream receives</span></h2>
+      <div id="feedmix"></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Alerts delivered<span class="hint" id="alerthint"></span></h2>
+      <div id="alerts"></div>
+    </div>
+    <div class="card">
+      <h2>Station readiness<span class="hint" id="readyhint"></span></h2>
+      <div id="ready"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Operator feedback<span class="hint" id="fbhint"></span></h2>
+    <div id="fb"></div>
+  </div>
+
   <div class="card">
     <h2>What it missed<span class="hint" id="misshint"></span></h2>
     <div id="missed"></div>
@@ -262,6 +329,7 @@ const fmt = iso => { if(!iso) return "—";
   return d.toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}); };
 
 let selected = null, mapDrawn = false;
+let READY = [];   // per-station history depth, from /api/readiness
 const FILTERS = {state:"", status:new Set(), type:new Set(), q:""};
 
 function classify(reason){
@@ -289,6 +357,13 @@ function passes(s){
 
 async function get(path){
   const r = await fetch(API+path, {cache:"no-store"});
+  if(!r.ok) throw new Error(path+" -> "+r.status);
+  return r.json();
+}
+
+async function post(path, body){
+  const r = await fetch(API+path, {method:"POST", cache:"no-store",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
   if(!r.ok) throw new Error(path+" -> "+r.status);
   return r.json();
 }
@@ -361,7 +436,8 @@ function renderEpisodes(all){
     <div class="alert" data-id="${a.id}">
       <div class="sev" style="background:${COL[a.status]||"var(--warn)"}"></div>
       <div><div class="who">${esc(a.name)} <span>${esc(a.state)}</span></div>
-           <div class="why">${esc(a.reason)}</div></div>
+           <div class="why">${a.root_cause?`<span class="rc">${esc(a.root_cause)}</span>`:""}${esc(a.reason)}</div>
+           ${a.action?`<div class="act">&rarr; ${esc(a.action)}</div>`:""}</div>
       <div class="when">${esc(fmt(a.start))}<br>${a.hours} h</div>
     </div>`).join("") || '<div style="padding:22px 16px;color:var(--ink-3)">No faults detected in the current window.</div>';
   document.querySelectorAll(".alert").forEach(el =>
@@ -369,8 +445,9 @@ function renderEpisodes(all){
 }
 
 /* ------------------------------------------------------- station drill-down */
+// only the three parameters SIH26073 permits are screened, so only these are charted
 const PARAMS = [["temp_c","Temperature","°C"], ["rh_pct","Humidity","%"],
-                ["pressure_hpa","Pressure","hPa"], ["wind_speed_ms","Wind speed","m/s"]];
+                ["pressure_hpa","Pressure","hPa"]];
 
 function chart(rows, key, label, unit, faults){
   const W=440,H=132,ML=40,MR=10,MT=10,MB=20;
@@ -381,7 +458,14 @@ function chart(rows, key, label, unit, faults){
   const Y = v => MT+(hi-v)*(H-MT-MB)/(hi-lo);
   const t = rows.map(r=>new Date(r.ts).getTime());
   let bands = "";
-  faults.forEach(f=>{
+  // Only shade this chart if the injected fault actually touched THIS parameter.
+  // "ALL" is a dead station, so it affects every trace. A dew-point fault is a
+  // broken relation between temperature and humidity, so it marks both of those
+  // and nothing else -- and never pressure.
+  const touches = f =>
+    f.param === "ALL" || f.param === key ||
+    (f.param === "dew_point_c" && (key === "temp_c" || key === "rh_pct"));
+  faults.filter(touches).forEach(f=>{
     const a=new Date(f.start_ts).getTime(), b=new Date(f.end_ts).getTime();
     let i0=-1,i1=-1;
     t.forEach((v,i)=>{ if(v>=a&&v<=b){ if(i0<0)i0=i; i1=i; } });
@@ -422,19 +506,85 @@ async function openStation(id){
                                             : "no injected fault in this station");
   const flagged = rows.filter(r=>r.flagged);
   const reasons = [...new Set(flagged.map(r=>r.reason).filter(Boolean))].slice(0,4);
+
+  // How much of this station's record exists, and therefore which tests it is
+  // being judged on. A four-day-old station is monitored, just with fewer checks.
+  let ready = null;
+  try { ready = (READY||[]).find(r=>r.station_id===id) || null; } catch(e){}
+  const readyBadge = !ready ? "" : (ready.coverage==="full"
+    ? '<span style="font-size:12.5px;color:var(--ink-3)">all '+ready.checks_total+' checks live</span>'
+    : '<span class="prov">provisional</span>'
+      +'<span style="font-size:12.5px;color:var(--ink-2)">'+ready.checks_active+' of '
+      +ready.checks_total+' checks live · '+ready.history_days+' days of record · '
+      +esc((ready.withheld||[]).join(", ").toLowerCase())+' need more history</span>');
+
   const head = `<div style="padding:13px 16px;border-bottom:1px solid var(--line);display:flex;
       gap:22px;flex-wrap:wrap;align-items:center">
     <span class="pill p-${flagged.length?"fault":"ok"}">${flagged.length?flagged.length+" flagged readings":"clean"}</span>
     <span style="font-size:12.5px;color:var(--ink-2)">elevation ${Math.round(st.elevation_m)} m · ${esc(st.climate_zone.replace(/_/g," "))}</span>
+    ${readyBadge}
     ${reasons.map(r=>`<span style="font-size:12.5px;color:var(--ink)">${esc(r)}</span>`).join("")}
-  </div>`;
+  </div>` + feedbackBar(id, flagged);
   let nb = "";
   try { nb = neighbourChart(await get("/api/neighbours/"+encodeURIComponent(id))); }
   catch(e) { nb = ""; }
   document.getElementById("detail").innerHTML = head +
     '<div class="charts" style="padding:16px">' +
     PARAMS.map(([k,l,u])=>chart(rows,k,l,u,faults)).join("") + nb + '</div>';
+  wireFeedback(id, flagged);
   renderMap(window.__stations||[]);
+}
+
+/* The question a field engineer actually answers, on the reading the system was
+   most confident about. Nothing here retrains anything: a confirmation lowers
+   this station's bar, a rejection raises it, and a rule rejected repeatedly here
+   with no confirmation is muted at this station alone. */
+function feedbackBar(id, flagged){
+  if(!flagged.length) return "";
+  const worst = pickWorst(flagged);
+  return `<div style="padding:11px 16px;border-bottom:1px solid var(--line);display:flex;
+      gap:13px;flex-wrap:wrap;align-items:center" id="fbbar">
+    <span style="font-size:12.5px;color:var(--ink-2)">
+      Worst reading ${esc(fmt(worst.ts))} · confidence ${(worst.score||0).toFixed(2)}
+      · we called it <b>${esc(worst.root_cause||"STATISTICAL")}</b>. Was it real?</span>
+    <button class="fbtn yes" type="button" data-v="confirmed">Confirmed — sensor was faulty</button>
+    <button class="fbtn no" type="button" data-v="rejected">Not a fault</button>
+    <span style="font-size:12px;color:var(--ink-3)" id="fbnote"></span>
+  </div>`;
+}
+
+/* A reading a rule named is worth more to an engineer than a bare model flag,
+   so those sort first; within each group, highest confidence wins. */
+function pickWorst(flagged){
+  return flagged.slice().sort((a,b)=>
+    ((b.rules?1:0)-(a.rules?1:0)) || ((b.score||0)-(a.score||0)))[0];
+}
+
+function wireFeedback(id, flagged){
+  const bar = document.getElementById("fbbar");
+  if(!bar || !flagged.length) return;
+  const worst = pickWorst(flagged);
+  bar.querySelectorAll("button[data-v]").forEach(b=>{
+    b.onclick = async ()=>{
+      bar.querySelectorAll("button").forEach(x=>x.disabled = true);
+      const note = document.getElementById("fbnote");
+      try{
+        const r = await post("/api/feedback", {
+          station_id: id, ts: worst.ts, verdict: b.dataset.v,
+          root_cause: worst.root_cause || "", rules: worst.rules || "",
+          operator: "dashboard"});
+        const dir = r.threshold > 0.40 ? "raised" : r.threshold < 0.40 ? "lowered" : "unchanged";
+        note.innerHTML = "Recorded. This station's bar " + esc(dir) + " to "
+          + r.threshold.toFixed(2)
+          + (r.muted_rules && r.muted_rules.length
+             ? " · muted here: " + esc(r.muted_rules.join(", ")) : "");
+        refreshOperator();
+      }catch(e){
+        note.textContent = "could not record that";
+        bar.querySelectorAll("button").forEach(x=>x.disabled = false);
+      }
+    };
+  });
 }
 
 
@@ -617,6 +767,204 @@ function renderMetrics(m){
     " it never saw. The same engine runs unchanged on real station feeds.";
 }
 
+
+/* ------------------------------------------------- root cause, maintenance, feed */
+const CAUSE_COL = {DEAD:"var(--offline)", INCONSISTENT:"var(--fault)", STUCK:"var(--fault)",
+                   SPIKE:"var(--fault)", NOISE:"var(--warn)", DRIFT:"var(--warn)",
+                   OUT_OF_RANGE:"var(--fault)", STATISTICAL:"var(--accent)"};
+const CAUSE_NAME = {DEAD:"No data", INCONSISTENT:"Physically inconsistent", STUCK:"Stuck sensor",
+                    SPIKE:"Spike", NOISE:"Noise burst", DRIFT:"Calibration drift",
+                    OUT_OF_RANGE:"Out of range", STATISTICAL:"Statistical only"};
+
+/* ----------------------------------------------------------------- health */
+function renderHealth(h){
+  const a = h.auth||{}, ch = h.alert_channels||[];
+  document.getElementById("health").innerHTML =
+    "Access <b>"+esc(a.auth==="enabled" ? "key required" : "open")+"</b>"+
+    " &middot; alerts to <b>"+esc(ch.join(", ")||"nowhere")+"</b>"+
+    (h.explanation ? " &middot; attribution <b>"+esc(h.explanation)+"</b>" : "");
+}
+
+/* ------------------------------------------------------------ readiness */
+/* A station is not judged on a test it has no history for. This panel is what
+   stops "no faults" being read as "healthy" when the honest statement is
+   "not enough record to say yet". */
+function renderReadiness(rows){
+  const prov = rows.filter(r=>r.coverage!=="full");
+  document.getElementById("readyhint").textContent =
+    prov.length ? prov.length+" of "+rows.length+" still building history"
+                : "all "+rows.length+" stations have the full 30 days";
+  // When every station already has the full record there is nothing to list, and
+  // six identical rows teach a reader nothing. Show instead what the gate IS:
+  // which test needs how much history before it is allowed to speak.
+  if(!prov.length){
+    const NEEDS = [["Range, dew point, missing data","none","a fixed limit, an identity, a gap"],
+                   ["Frozen sensor","6 hours","the plateau window"],
+                   ["Implausible step","1 day","an hour for the jump, a day for its scale"],
+                   ["Neighbour disagreement","3 days","enough to estimate the standing offset"],
+                   ["Noise burst","7 days","a 12-hour window against a fortnight of scatter"],
+                   ["Own climatology","14 days","the month-and-hour bucket needs repeats"],
+                   ["Calibration drift","30 days","the trailing baseline, by definition"]];
+    document.getElementById("ready").innerHTML =
+      '<div style="padding:11px 16px;font-size:12.5px;color:var(--ink-2);'
+      +'border-bottom:1px solid var(--line)">Every station here has 60 days of record, so every '
+      +'check is live. A newly commissioned station is still monitored, but only on the '
+      +'tests its record can support, and its verdicts say so.</div>'
+      + NEEDS.map(([n,h,why])=>`<div class="rowline">
+          <span>${esc(n)}</span>
+          <span style="font-size:12px;color:var(--ink-2)">${esc(h)}</span>
+          <span style="font-size:12px;color:var(--ink-3)">${esc(why)}</span>
+        </div>`).join("");
+    return;
+  }
+  const show = prov;
+  document.getElementById("ready").innerHTML = show.map(r=>{
+    const pct = Math.min(100, Math.round(100*r.checks_active/r.checks_total));
+    return `<div class="rowline" data-id="${esc(r.station_id)}" style="cursor:pointer">
+      <span>${esc(r.name||r.station_id)}
+        ${r.coverage==="full" ? "" : '<span class="prov">provisional</span>'}</span>
+      <span style="display:flex;align-items:center;gap:9px">
+        <span class="bar" style="width:70px"><i style="width:${pct}%"></i></span>
+        <span style="font-size:12px;color:var(--ink-2);white-space:nowrap">
+          ${r.checks_active}/${r.checks_total} checks</span></span>
+      <span style="font-size:12px;color:var(--ink-3);white-space:nowrap">
+        ${r.history_days} d${r.withheld && r.withheld.length
+          ? " &middot; waiting on "+esc(r.withheld.join(", ").toLowerCase()) : ""}</span>
+    </div>`;
+  }).join("") || '<div class="empty">No stations reporting yet.</div>';
+  document.querySelectorAll("#ready .rowline").forEach(el=>
+    el.onclick = ()=>openStation(el.dataset.id));
+}
+
+/* --------------------------------------------------------------- alerts */
+function renderAlerts(rows){
+  document.getElementById("alerthint").textContent =
+    rows.length ? rows.length+" sent, newest first" : "none sent yet";
+  const list = rows.length ? rows.slice(0,10).map(a=>`
+    <div class="rowline">
+      <span><span class="sev sev-${esc(a.severity)}">${esc(a.severity)}</span>
+        &nbsp;${esc(a.station_id)}</span>
+      <span style="font-size:12px;color:var(--ink-2)">${esc(a.reason||a.root_cause)}</span>
+      <span style="font-size:12px;color:var(--ink-3);white-space:nowrap">${esc(a.channel||"")}</span>
+    </div>`).join("")
+    : '<div class="empty">Nothing delivered yet. Dispatch sends the current fault episodes '
+      +'to whichever channels are configured, one per station and cause per six hours.</div>';
+  document.getElementById("alerts").innerHTML = list +
+    `<div style="padding:11px 16px;border-top:1px solid var(--line);display:flex;
+        gap:11px;align-items:center">
+      <button class="fbtn" id="dispatch" type="button">Dispatch now</button>
+      <span style="font-size:12px;color:var(--ink-3)" id="dispatchnote"></span>
+    </div>`;
+  const b = document.getElementById("dispatch");
+  b.onclick = async ()=>{
+    b.disabled = true;
+    const note = document.getElementById("dispatchnote");
+    try{
+      const r = await post("/api/alerts/dispatch?limit=25");
+      note.textContent = r.delivered+" delivered, "+r.suppressed
+        +" suppressed (already open, within cooldown)";
+      renderAlerts(await get("/api/alerts?limit=100"));
+      document.getElementById("dispatchnote").textContent = note.textContent;
+    }catch(e){ note.textContent = "could not reach the alert service"; }
+    finally{ b.disabled = false; }
+  };
+}
+
+/* -------------------------------------------------------------- feedback */
+/* The only loop in the system. A field engineer's answer comes back in and
+   changes what we raise at that station -- it does NOT retrain the model. */
+function renderFeedback(f){
+  const plur = (n, one, many) => n + " " + (n === 1 ? one : many);
+  document.getElementById("fbhint").textContent =
+    f.n_reports ? plur(f.n_reports, "field report", "field reports") + " \u00b7 "
+                  + plur(f.stations_adapted, "station", "stations") + " adapted"
+                : "no field reports yet";
+  const rows = (f.thresholds||[]).map(t=>{
+    const m = (f.muted||[]).find(x=>x.station_id===t.station_id);
+    const dir = t.threshold > 0.40 ? "raised" : t.threshold < 0.40 ? "lowered" : "unchanged";
+    return `<div class="rowline" data-id="${esc(t.station_id)}" style="cursor:pointer">
+      <span>${esc(t.station_id)}</span>
+      <span style="font-size:12px;color:var(--ink-2)">
+        bar ${esc(dir)} to ${t.threshold.toFixed(2)}
+        <span style="color:var(--ink-3)">(from 0.40 &middot; ${(t.precision*100).toFixed(0)}% of
+        its flags confirmed)</span></span>
+      <span style="font-size:12px;color:var(--warn);white-space:nowrap">
+        ${m ? "muted: "+esc(m.rules) : ""}</span>
+    </div>`;
+  }).join("");
+  document.getElementById("fb").innerHTML =
+    (rows || '<div class="empty">Open a flagged station and answer "was this real?". '
+      + 'Confirmations lower that station\'s bar, rejections raise it, and a rule rejected '
+      + 'five times there with no confirmation is muted at that station only.</div>')
+    + `<div style="padding:11px 16px;border-top:1px solid var(--line);font-size:12px;
+         color:var(--ink-3)">${f.n_confirmed||0} confirmed &middot; ${f.n_rejected||0} rejected
+         &middot; stored as labels for a future retrain, which is a separate decision</div>`;
+  document.querySelectorAll("#fb .rowline").forEach(el=>
+    el.onclick = ()=>openStation(el.dataset.id));
+}
+
+async function refreshOperator(){
+  try { renderFeedback(await get("/api/feedback")); } catch(e){}
+  try { renderAlerts(await get("/api/alerts?limit=100")); } catch(e){}
+}
+
+function renderCauses(rows){
+  const el = document.getElementById("causes");
+  if(!rows || !rows.length){ el.innerHTML = '<div class="good">Nothing flagged.</div>'; return; }
+  el.innerHTML = rows.map(r=>`
+    <div class="rowline">
+      <span class="cause" style="background:${CAUSE_COL[r.cause]||"var(--ink-3)"}"></span>
+      <div><div class="what">${esc(CAUSE_NAME[r.cause]||r.cause)}</div>
+           <div class="sub">${esc(r.action||"")}</div></div>
+      <div class="num">${r.n.toLocaleString()}</div>
+    </div>`).join("");
+}
+
+function renderMaintenance(rows){
+  const el = document.getElementById("maint");
+  document.getElementById("mainthint").textContent =
+    rows && rows.length ? rows.length+" trending out of tolerance" : "none trending";
+  if(!rows || !rows.length){
+    el.innerHTML = '<div class="good">No sensor is drifting toward tolerance.</div>'; return; }
+  el.innerHTML = rows.slice(0,8).map(r=>`
+    <div class="rowline" data-id="${r.id}" style="cursor:pointer">
+      <span class="cause" style="background:${r.severity==="high"?"var(--fault)":"var(--warn)"}"></span>
+      <div><div class="what">${esc(r.name)} <span style="font-weight:400;color:var(--ink-3)">${esc(r.state)}</span></div>
+           <div class="sub">${esc(r.param)} drifting ${r.slope_per_day}/day</div></div>
+      <div class="num">${r.days_to_tolerance} d</div>
+    </div>`).join("");
+  document.querySelectorAll("#maint .rowline").forEach(e=>
+    e.addEventListener("click",()=>openStation(e.dataset.id)));
+}
+
+const Q_COL = {pass:"var(--ok)", "flagged-kept":"var(--warn)", withheld:"var(--offline)",
+               repaired:"var(--accent)", reconstructed:"var(--accent)"};
+const Q_NAME = {pass:"served unchanged", "flagged-kept":"served, labelled suspect",
+                withheld:"quarantined", repaired:"corrected", reconstructed:"reconstructed"};
+
+function renderFeed(d){
+  const el = document.getElementById("feedmix");
+  if(!d || !d.mix){ el.innerHTML=""; return; }
+  const mix = d.mix, tot = Object.values(mix).reduce((a,b)=>a+b,0) || 1;
+  const order = ["pass","flagged-kept","withheld","repaired","reconstructed"].filter(k=>mix[k]);
+  const bar = order.map(k=>
+    `<span style="width:${(100*mix[k]/tot).toFixed(2)}%;background:${Q_COL[k]}"></span>`).join("");
+  const key = order.map(k=>
+    `<span><b style="background:${Q_COL[k]}"></b>${esc(Q_NAME[k]||k)} &mdash; ${(100*mix[k]/tot).toFixed(1)}%</span>`).join("");
+  const acc = (d.accuracy||[]).filter(a=>a.mae_before!=null).map(a=>{
+    const better = a.mae < a.mae_before;
+    return `<div class="rowline">
+      <span class="cause" style="background:${better?"var(--ok)":"var(--fault)"}"></span>
+      <div><div class="what">${esc(a.param)} &middot; ${esc(a.method)}</div>
+           <div class="sub">error ${a.mae_before} &rarr; ${a.mae} on ${a.n} readings</div></div>
+      <div class="num">${better?"better":"worse"}</div></div>`; }).join("");
+  el.innerHTML = `<div class="qbar">${bar}</div><div class="qkey">${key}</div>` +
+    (acc ? `<div style="border-top:1px solid var(--line)">${acc}</div>` : "") +
+    `<div style="padding:11px 16px;font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line)">
+      A reading that is present but suspect is withheld, never overwritten with a guess &mdash;
+      reconstruction was measured making the feed worse and runs only where data is missing.</div>`;
+}
+
 /* ------------------------------------------------------------------- loop */
 async function refresh(){
   try{
@@ -653,6 +1001,12 @@ async function refresh(){
     document.getElementById("thrCard").hidden = true;
   }
   try { renderMissed(await get("/api/missed")); } catch(e){}
+  try { renderCauses(await get("/api/causes")); } catch(e){}
+  try { renderMaintenance(await get("/api/maintenance")); } catch(e){}
+  try { renderHealth(await get("/api/health")); } catch(e){}
+  try { READY = await get("/api/readiness"); renderReadiness(READY); } catch(e){}
+  await refreshOperator();
+  try { renderFeed(await get("/api/feed?hours=3")); } catch(e){}
   setInterval(refresh, 5000);
 })();
 </script>

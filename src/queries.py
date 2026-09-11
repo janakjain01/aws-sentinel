@@ -18,6 +18,38 @@ def _rows(con, sql, params=()):
     return [dict(r) for r in con.execute(sql, params).fetchall()]
 
 
+def readiness(con):
+    """How much history each station has, and which tests that unlocks.
+
+    Read straight from what has actually arrived, so a station commissioned
+    mid-run reports honestly rather than inheriting the network's age.
+    """
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    import coldstart
+    rows = _rows(con, """
+        SELECT l.station_id, s.name,
+               MIN(l.ts) AS first_ts, MAX(l.ts) AS last_ts, COUNT(*) AS n
+        FROM live_readings l LEFT JOIN stations s ON s.station_id = l.station_id
+        GROUP BY l.station_id ORDER BY first_ts DESC""")
+    import pandas as pd
+    out = []
+    for r in rows:
+        first = pd.to_datetime(r["first_ts"], format="mixed", utc=True)
+        last = pd.to_datetime(r["last_ts"], format="mixed", utc=True)
+        h = (last - first).total_seconds() / 3600.0
+        live = [f for f, n in coldstart.NEEDS_HOURS.items() if h >= n]
+        missing = sorted(f for f in coldstart.NEEDS_HOURS if f not in live)
+        out.append(dict(
+            station_id=r["station_id"], name=r["name"], readings=r["n"],
+            history_hours=round(h, 1), history_days=round(h / 24.0, 1),
+            coverage="full" if h >= coldstart.FULL_HOURS else "provisional",
+            checks_active=len(live), checks_total=len(coldstart.NEEDS_HOURS),
+            withheld=missing,
+            days_to_full=max(0.0, round((coldstart.FULL_HOURS - h) / 24.0, 1))))
+    return out
+
+
 def status(con):
     clock = con.execute("SELECT v FROM meta WHERE k='clock'").fetchone()
     end = con.execute("SELECT v FROM meta WHERE k='source_end'").fetchone()
@@ -45,7 +77,8 @@ def stations(con):
 
 def episodes(con, limit=60):
     return _rows(con, """
-        SELECT station_id AS id, name, state, start, end, hours, reason, score, status
+        SELECT station_id AS id, name, state, start, end, hours, reason,
+               root_cause, action, score, status
         FROM episodes ORDER BY score DESC, hours DESC LIMIT ?""", (int(limit),))
 
 
@@ -53,11 +86,13 @@ def series(con, station_id, hours=336):
     clock = con.execute("SELECT v FROM meta WHERE k='clock'").fetchone()
     rows = _rows(con, """
         SELECT r.ts, r.temp_c, r.rh_pct, r.dew_point_c, r.pressure_hpa,
-               r.wind_speed_ms, r.rain_mm, r.battery_v,
                COALESCE(v.flagged,0) AS flagged,
                COALESCE(v.status,'ok') AS status,
                COALESCE(v.score,0) AS score,
-               COALESCE(v.reason,'') AS reason
+               COALESCE(v.reason,'') AS reason,
+               COALESCE(v.root_cause,'') AS root_cause,
+               COALESCE(v.action,'') AS action,
+               COALESCE(v.rules,'') AS rules
         FROM live_readings r
         LEFT JOIN verdicts v ON v.station_id=r.station_id AND v.ts=r.ts
         WHERE r.station_id = ?
@@ -181,3 +216,36 @@ def curve(con):
     """Precomputed precision/recall against the model threshold."""
     raw = con.execute("SELECT v FROM meta WHERE k='pr_curve'").fetchone()
     return json.loads(raw["v"]) if raw else {}
+
+
+# ------------------------------------------------------- the response layer
+def feed(con, station_id=None, hours=336):
+    """The quality-controlled stream a downstream system should consume."""
+    if station_id:
+        rows = _rows(con, """
+            SELECT * FROM clean_feed WHERE station_id = ?
+            ORDER BY ts DESC LIMIT ?""", (station_id, int(hours)))
+        rows.reverse()
+    else:
+        rows = _rows(con, "SELECT * FROM clean_feed ORDER BY ts DESC LIMIT ?", (int(hours),))
+    mix = {r["quality"]: r["n"] for r in
+           con.execute("SELECT quality, COUNT(*) n FROM clean_feed GROUP BY quality")}
+    raw = con.execute("SELECT v FROM meta WHERE k='repair'").fetchone()
+    return dict(mix=mix, accuracy=json.loads(raw["v"]) if raw else [], readings=rows)
+
+
+def maintenance(con):
+    """Sensors whose disagreement with their neighbours is widening."""
+    return _rows(con, """
+        SELECT d.station_id AS id, s.name, s.state, d.param, d.slope_per_day,
+               d.current_level, d.days_to_tolerance, d.severity
+        FROM degradation d JOIN stations s USING(station_id)
+        ORDER BY d.days_to_tolerance""")
+
+
+def causes(con):
+    """Root-cause breakdown across everything currently flagged."""
+    return _rows(con, """
+        SELECT root_cause AS cause, COUNT(*) n, MAX(action) AS action
+        FROM verdicts WHERE flagged = 1 AND root_cause <> ''
+        GROUP BY root_cause ORDER BY n DESC""")

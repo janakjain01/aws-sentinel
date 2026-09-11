@@ -1,0 +1,41 @@
+{
+  "note": "TIMING ONLY. flagged_share rises with N because cloned stations sit at random positions, so their neighbour relationships are fabricated and the buddy and drift checks fire on that, not on faults. Never quote it as a flag rate.",
+  "rows": [
+    {
+      "stations": 156,
+      "readings": 52572,
+      "batch_seconds": 3.9,
+      "microseconds_per_reading": 74.2,
+      "rss_mb": 262,
+      "stream_median_ms": 4.454,
+      "flagged_share": 0.0042
+    },
+    {
+      "stations": 500,
+      "readings": 168500,
+      "batch_seconds": 40.8,
+      "microseconds_per_reading": 242.2,
+      "rss_mb": 385,
+      "stream_median_ms": 3.788,
+      "flagged_share": 0.5548
+    },
+    {
+      "stations": 1000,
+      "readings": 337000,
+      "batch_seconds": 98.86,
+      "microseconds_per_reading": 293.4,
+      "rss_mb": 556,
+      "stream_median_ms": 3.588,
+      "flagged_share": 0.6754
+    },
+    {
+      "stations": 2000,
+      "readings": 674000,
+      "batch_seconds": 211.91,
+      "microseconds_per_reading": 314.4,
+      "rss_mb": 837,
+      "stream_median_ms": 3.277,
+      "flagged_share": 0.7381
+    }
+  ]
+}

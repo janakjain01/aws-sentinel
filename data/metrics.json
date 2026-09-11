@@ -1,59 +1,59 @@
 {
   "point_level": {
     "rules_only": {
-      "tp": 9493,
-      "fp": 5191,
-      "fn": 8251,
-      "precision": 0.6465,
-      "recall": 0.535,
-      "f1": 0.5855
+      "tp": 29641,
+      "fp": 13733,
+      "fn": 22002,
+      "precision": 0.6834,
+      "recall": 0.574,
+      "f1": 0.6239
     },
     "ml_only": {
-      "tp": 193,
-      "fp": 951,
-      "fn": 17551,
-      "precision": 0.1687,
-      "recall": 0.0109,
-      "f1": 0.0204
+      "tp": 936,
+      "fp": 5928,
+      "fn": 50707,
+      "precision": 0.1364,
+      "recall": 0.0181,
+      "f1": 0.032
     },
     "combined": {
-      "tp": 9560,
-      "fp": 6096,
-      "fn": 8184,
-      "precision": 0.6106,
-      "recall": 0.5388,
-      "f1": 0.5725
+      "tp": 29829,
+      "fp": 19087,
+      "fn": 21814,
+      "precision": 0.6098,
+      "recall": 0.5776,
+      "f1": 0.5933
     }
   },
   "by_fault_type": {
     "STUCK": {
-      "points": 2281,
-      "recall": 0.9255
+      "points": 7659,
+      "recall": 0.9303
     },
     "SPIKE": {
-      "points": 70,
-      "recall": 0.7143
+      "points": 223,
+      "recall": 0.7892
     },
     "DRIFT": {
-      "points": 8789,
-      "recall": 0.2414
+      "points": 23050,
+      "recall": 0.2621
     },
     "DEAD": {
-      "points": 1526,
+      "points": 3907,
       "recall": 1.0
     },
     "INCONSISTENT": {
-      "points": 2855,
+      "points": 9158,
       "recall": 1.0
     },
     "NOISE": {
-      "points": 2223,
-      "recall": 0.4031
+      "points": 7646,
+      "recall": 0.4474
     }
   },
   "event_level": {
-    "caught": 221,
-    "total": 238,
-    "rate": 0.9286
+    "caught": 679,
+    "total": 714,
+    "rate": 0.951
   }
 }

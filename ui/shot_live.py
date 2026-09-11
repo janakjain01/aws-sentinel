@@ -9,7 +9,7 @@ with sync_playwright() as pw:
                     color_scheme="dark" if theme=="dark" else "light")
     pg.on("console", lambda m: errs.append(m.text) if m.type=="error" else None)
     pg.on("pageerror", lambda e: errs.append("PAGEERROR: "+str(e)))
-    pg.goto("http://127.0.0.1:8000/", wait_until="networkidle")
+    pg.goto("http://127.0.0.1:8001/", wait_until="networkidle")
     pg.wait_for_timeout(2500)
     if click:
         pg.click(f"#d_{click}")

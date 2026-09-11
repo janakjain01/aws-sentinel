@@ -11,11 +11,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alerts as al
+import auth
+import feedback as fbk
 import queries as q
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 UI = os.path.join(ROOT, "ui", "live.html")
 CON = q.connect()
+fbk.init(CON)
+ROUTER = al.Router(CON)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,6 +44,23 @@ class Handler(BaseHTTPRequestHandler):
                 if os.path.exists(UI):
                     return self._send(open(UI, "rb").read(), "text/html; charset=utf-8")
                 return self._send({"service": "AWS Sentinel"})
+            if p == "/api/health":
+                import model as _m
+                return self._send(dict(status="ok", auth=auth.status(),
+                                       alert_channels=ROUTER.channels(),
+                                       explanation=_m.explanation_backend()))
+            if not auth.check(self.headers.get("X-API-Key")) and p.startswith("/api"):
+                return self._send({"error": "missing or invalid X-API-Key"}, code=401)
+            if p == "/api/readiness":
+                return self._send(q.readiness(CON))
+            if p == "/api/feedback":
+                return self._send(fbk.summary(CON))
+            if p == "/api/alerts":
+                rows = CON.execute(
+                    """SELECT station_id, root_cause, severity, reason, action, sent_at,
+                              channel, status FROM alerts ORDER BY id DESC LIMIT ?""",
+                    (int(qs.get("limit", [100])[0]),)).fetchall()
+                return self._send([dict(r) for r in rows])
             if p == "/api/status":
                 return self._send(q.status(CON))
             if p == "/api/stations":
@@ -47,6 +69,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(q.episodes(CON, int(qs.get("limit", [60])[0])))
             if p == "/api/metrics":
                 return self._send(q.metrics())
+            if p == "/api/feed":
+                return self._send(q.feed(CON, qs.get("station", [None])[0],
+                                         int(qs.get("hours", [336])[0])))
+            if p == "/api/maintenance":
+                return self._send(q.maintenance(CON))
+            if p == "/api/causes":
+                return self._send(q.causes(CON))
             if p == "/api/missed":
                 return self._send(q.missed(CON))
             if p == "/api/curve":
@@ -62,6 +91,30 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send({"error": f"no such station: {sid}"}, code=404)
                 return self._send(data)
             self._send({"error": "not found", "path": p}, code=404)
+        except Exception as e:                                  # noqa: BLE001
+            self._send({"error": type(e).__name__, "detail": str(e)}, code=500)
+
+    def do_POST(self):
+        """The two write endpoints: a field report, and an alert dispatch."""
+        u = urlparse(self.path)
+        p, qs = u.path.rstrip("/") or "/", parse_qs(u.query)
+        if not auth.check(self.headers.get("X-API-Key")):
+            return self._send({"error": "missing or invalid X-API-Key"}, code=401)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            if p == "/api/feedback":
+                return self._send(fbk.record(
+                    CON, body["station_id"], body["ts"], body["verdict"],
+                    root_cause=body.get("root_cause", ""), rules=body.get("rules", ""),
+                    actual=body.get("actual", ""), operator=body.get("operator", ""),
+                    note=body.get("note", "")))
+            if p == "/api/alerts/dispatch":
+                lim = int(qs.get("limit", [50])[0])
+                return self._send(ROUTER.dispatch(q.episodes(CON, lim), limit=lim))
+            self._send({"error": "not found", "path": p}, code=404)
+        except KeyError as e:
+            self._send({"error": "missing field", "field": e.args[0]}, code=422)
         except Exception as e:                                  # noqa: BLE001
             self._send({"error": type(e).__name__, "detail": str(e)}, code=500)
 

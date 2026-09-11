@@ -1,115 +1,115 @@
 {
   "point_level": {
     "rules": {
-      "precision": 0.664,
-      "recall": 0.5912,
-      "f1": 0.6255,
-      "tp": 2903,
-      "fp": 1469,
-      "fn": 2007
+      "precision": 0.6525,
+      "recall": 0.5764,
+      "f1": 0.6121,
+      "tp": 7527,
+      "fp": 4009,
+      "fn": 5532
     },
     "ml": {
-      "precision": 0.7846,
-      "recall": 0.3153,
-      "f1": 0.4498,
-      "tp": 1548,
-      "fp": 425,
-      "fn": 3362
+      "precision": 0.8593,
+      "recall": 0.4477,
+      "f1": 0.5887,
+      "tp": 5847,
+      "fp": 957,
+      "fn": 7212
     },
     "hybrid": {
-      "precision": 0.6246,
-      "recall": 0.6071,
-      "f1": 0.6157,
-      "tp": 2981,
-      "fp": 1792,
-      "fn": 1929
+      "precision": 0.643,
+      "recall": 0.638,
+      "f1": 0.6405,
+      "tp": 8331,
+      "fp": 4625,
+      "fn": 4728
     }
   },
   "event_level_by_type": {
     "rules": {
       "DEAD": 1.0,
-      "DRIFT": 0.75,
+      "DRIFT": 0.679,
       "INCONSISTENT": 1.0,
-      "NOISE": 1.0,
-      "SPIKE": 0.5,
+      "NOISE": 0.897,
+      "SPIKE": 0.789,
       "STUCK": 1.0
     },
     "ml": {
       "DEAD": 1.0,
-      "DRIFT": 0.75,
-      "INCONSISTENT": 0.312,
-      "NOISE": 0.625,
-      "SPIKE": 0.6,
-      "STUCK": 0.923
+      "DRIFT": 0.679,
+      "INCONSISTENT": 0.0,
+      "NOISE": 1.0,
+      "SPIKE": 0.895,
+      "STUCK": 1.0
     },
     "hybrid": {
       "DEAD": 1.0,
-      "DRIFT": 0.917,
+      "DRIFT": 0.75,
       "INCONSISTENT": 1.0,
       "NOISE": 1.0,
-      "SPIKE": 0.6,
+      "SPIKE": 0.974,
       "STUCK": 1.0
     },
     "n": {
-      "DEAD": 13,
-      "DRIFT": 12,
-      "INCONSISTENT": 16,
-      "NOISE": 8,
-      "SPIKE": 10,
-      "STUCK": 13
+      "DEAD": 31,
+      "DRIFT": 28,
+      "INCONSISTENT": 28,
+      "NOISE": 39,
+      "SPIKE": 38,
+      "STUCK": 44
     }
   },
   "event_level_overall": {
-    "rules": 0.8889,
-    "ml": 0.6944,
-    "hybrid": 0.9306
+    "rules": 0.899,
+    "ml": 0.8029,
+    "hybrid": 0.9615
   },
-  "n_events": 72,
+  "n_events": 208,
   "point_recall_by_type": {
     "STUCK": {
-      "rules": 0.9131,
-      "ml": 0.7019,
-      "hybrid": 0.9131,
-      "points": 748
+      "rules": 0.9194,
+      "ml": 0.8404,
+      "hybrid": 0.9298,
+      "points": 2606
     },
     "SPIKE": {
-      "rules": 0.4286,
-      "ml": 0.5238,
-      "hybrid": 0.5238,
-      "points": 21
+      "rules": 0.726,
+      "ml": 0.8082,
+      "hybrid": 0.9315,
+      "points": 73
     },
     "DRIFT": {
-      "rules": 0.33,
-      "ml": 0.1383,
-      "hybrid": 0.3526,
-      "points": 2306
+      "rules": 0.2536,
+      "ml": 0.2104,
+      "hybrid": 0.2981,
+      "points": 5086
     },
     "DEAD": {
       "rules": 1.0,
-      "ml": 0.9965,
+      "ml": 0.9992,
       "hybrid": 1.0,
-      "points": 564
+      "points": 1230
     },
     "INCONSISTENT": {
       "rules": 1.0,
-      "ml": 0.0193,
+      "ml": 0.0,
       "hybrid": 1.0,
-      "points": 724
+      "points": 1666
     },
     "NOISE": {
-      "rules": 0.2962,
-      "ml": 0.2139,
-      "hybrid": 0.34,
-      "points": 547
+      "rules": 0.372,
+      "ml": 0.5417,
+      "hybrid": 0.5955,
+      "points": 2398
     }
   },
   "false_alarms_per_1000": {
-    "rules": 22.74,
-    "ml": 6.58,
-    "hybrid": 27.74
+    "rules": 10.06,
+    "ml": 2.4,
+    "hybrid": 11.6
   },
-  "n_train_stations": 36,
-  "n_test_stations": 16,
-  "n_features": 22,
-  "n_rows_test": 69504
+  "n_train_stations": 109,
+  "n_test_stations": 47,
+  "n_features": 19,
+  "n_rows_test": 411720
 }

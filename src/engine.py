@@ -10,15 +10,24 @@ import numpy as np
 import pandas as pd
 
 import baselines as bl
+import coldstart
 import detect
+import diagnose
+import feedback as fbk
 import model as mdl
+import repair
 
 WINDOW_DAYS = 45
 PARAMS = detect.PARAMS
 
 
-def screen(window, stations, base, bundle=None):
-    """Screen a trailing window. Returns the same rows plus verdict columns."""
+def screen(window, stations, base, bundle=None, trust=None):
+    """Screen a trailing window. Returns the same rows plus verdict columns.
+
+    `trust` is the operator-feedback state (see feedback.load_trust). Passing it
+    changes which flags are RAISED; it never changes the rules or the score, so
+    the measured accuracy is unaffected and reproducible with feedback empty.
+    """
     if len(window) == 0:
         return window.assign(status="ok", score=0.0, reason="", rule_count=0)
 
@@ -30,12 +39,17 @@ def screen(window, stations, base, bundle=None):
     df = detect.neighbour_residuals(df, stations, k=5)
     df = detect.ml_features(df)
     df = detect.apply_rules(df)
+    # Withhold any test this station has not yet earned the history for, and say
+    # which. A four-day-old station is monitored, just with fewer checks.
+    df = coldstart.apply(df)
 
     df["score"] = mdl.score(bundle, df)
     thr = bundle["threshold"] if bundle else 1.1
     df["flag_rule"] = df["rule_count"] > 0
     df["flag_model"] = df["score"] > thr
     df["flagged"] = df["flag_rule"] | df["flag_model"]
+    if trust:
+        df = fbk.apply_trust(df, trust, base_threshold=thr)
 
     # A rule naming the fault always wins the explanation; the model only ranks.
     df["reason"] = ""
@@ -46,7 +60,34 @@ def screen(window, stations, base, bundle=None):
     df["status"] = np.where(df["rule_DEAD_missing"].fillna(False), "offline",
                      np.where(df["flag_rule"] & (df["score"] > 0.5), "fault",
                        np.where(df["flagged"], "suspect", "ok")))
+
+    # explicit root-cause class and the action it implies -- both are named
+    # outputs in the problem statement, not derivable from a free-text reason
+    df["root_cause"] = diagnose.classify(df)
+    df["action"] = diagnose.recommended_action(df["root_cause"])
+
+    # which features drove the model's score on the rows it flagged
+    df["drivers"] = ""
+    ml_only = df["flag_model"] & ~df["flag_rule"]
+    if ml_only.any():
+        sub = df[ml_only]
+        attrs = mdl.attribute(bundle, sub)
+        df.loc[ml_only, "drivers"] = [
+            ", ".join(f"{k.replace('nz_', 'vs neighbours ').replace('z_', 'vs own history ')}"
+                      f"{'+' if v > 0 else ''}{v:.2f}" for k, v in a) or "combined residuals"
+            for a in attrs]
     return df
+
+
+def respond(screened):
+    """Quarantine, reconstruct or bias-correct -- the response layer.
+
+    The statement asks for corrected/imputed values and, in its closing Grand
+    Challenge, for a "self-healing" network. Nothing here overwrites a reading
+    silently: every served value carries how it was produced and how far it can
+    be trusted.
+    """
+    return repair.build_feed(screened)
 
 
 def station_health(screened, hours=168):
@@ -94,6 +135,7 @@ def episodes(screened, gap_hours=2, limit=200):
             station_id=sid, name=str(rep["name"]), state=str(rep["state"]),
             start=g["ts"].min().isoformat(), end=g["ts"].max().isoformat(),
             hours=int(len(g)), reason=str(rep["reason"]),
+            root_cause=str(rep.get("root_cause", "")), action=str(rep.get("action", "")),
             score=round(float(g["score"].max()), 3),
             status=("offline" if g["rule_DEAD_missing"].fillna(False).any()
                     else "fault" if len(g) >= 12 else "suspect"),

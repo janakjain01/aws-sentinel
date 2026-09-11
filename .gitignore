@@ -1,25 +1,14 @@
-# generated data — sab kuch run_all.py se dobara ban jata hai
 data/*.db
 data/*.db-wal
 data/*.db-shm
 data/*.pkl
 data/*.joblib
 data/*.log
-
-# real observations — download kiya jata hai, commit nahi
-isd/
-isd-history.csv
-*.part
-
-# generated dashboards
-ui/aws_sentinel_demo_hosted.html
-
-# python
 __pycache__/
 *.pyc
-.venv/
-venv/
-
-# junk
-.DS_Store
-Thumbs.db
+ui/_style.html
+ui/_body.html
+ui/shot_*.png
+data/alerts.jsonl
+isd/
+isd-history.csv

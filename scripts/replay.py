@@ -8,10 +8,10 @@ table either way.
     python scripts/replay.py --once          screen the current window and exit
     python scripts/replay.py --speed 24      advance 24 simulated hours per tick
 """
-import os, sys, time, argparse
+import os, sys, time, argparse, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pandas as pd
-import db, engine, baselines as bl, model as mdl
+import db, engine, diagnose, repair, baselines as bl, model as mdl
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 DB = os.path.join(ROOT, "data", "aws.db")
@@ -41,7 +41,17 @@ def rescreen(con, stations, base, bundle):
         return 0, 0
     scr = engine.screen(win, stations, base, bundle)
 
-    v = scr[["station_id", "ts", "status", "score", "reason", "rule_count", "flagged"]].copy()
+    # Name the rules that fired, so the operator can reject one rather than the
+    # whole station. Built here rather than in the engine because it is a
+    # presentation concern -- the engine keeps them as separate boolean columns.
+    rule_cols = [c for c in scr.columns if c.startswith("rule_") and c != "rule_count"]
+    fired = scr[rule_cols].fillna(False).to_numpy(dtype=bool)
+    names = [c[len("rule_"):] for c in rule_cols]
+    scr = scr.copy()
+    scr["rules"] = [",".join(n for n, f in zip(names, row) if f) for row in fired]
+
+    v = scr[["station_id", "ts", "status", "score", "reason", "rule_count", "flagged",
+             "root_cause", "action", "drivers", "rules"]].copy()
     v["ts"] = v["ts"].dt.strftime("%Y-%m-%d %H:%M:%S%z")
     v["flagged"] = v["flagged"].astype(int)
     v["rule_count"] = v["rule_count"].astype(int)
@@ -57,6 +67,39 @@ def rescreen(con, stations, base, bundle):
     con.execute("DELETE FROM episodes")
     if len(ep):
         ep.to_sql("episodes", con, if_exists="append", index=False)
+
+    # ---- the response layer: quarantine, reconstruct, bias-correct ----------
+    feed = engine.respond(scr)
+    fcols = ["station_id", "ts", "temp_c", "temp_c_method", "rh_pct", "rh_pct_method",
+             "pressure_hpa", "pressure_hpa_method", "quality", "confidence"]
+    f = feed.reindex(columns=fcols).copy()
+    f["ts"] = pd.to_datetime(f["ts"]).dt.strftime("%Y-%m-%d %H:%M:%S%z")
+    con.execute("DELETE FROM clean_feed")
+    f.to_sql("clean_feed", con, if_exists="append", index=False)
+
+    # scored against the values from BEFORE any fault was injected -- the only
+    # way to know whether a reconstruction is better than the broken reading
+    truth = read_ts(pd.read_sql_query(
+        "SELECT station_id, ts, temp_c, rh_pct, pressure_hpa FROM observations", con))
+    rscore = repair.score(feed, truth)
+    raw = []
+    for r in rscore:
+        sel = (feed[f"{r['param']}_method"] == r["method"])
+        m = feed.loc[sel, ["station_id", "ts"]].merge(
+            scr[["station_id", "ts", r["param"]]], on=["station_id", "ts"], how="inner").merge(
+            truth[["station_id", "ts", r["param"]]], on=["station_id", "ts"],
+            suffixes=("_raw", "_true"))
+        if len(m):
+            r = dict(r, mae_before=round(float(
+                (m[f"{r['param']}_raw"] - m[f"{r['param']}_true"]).abs().mean()), 3))
+        raw.append(r)
+    db.set_meta(con, "repair", json.dumps(raw))
+
+    # ---- predictive maintenance --------------------------------------------
+    deg = diagnose.degradation(scr)
+    con.execute("DELETE FROM degradation")
+    if len(deg):
+        deg.to_sql("degradation", con, if_exists="append", index=False)
 
     _pr_curve(con, scr)
     con.commit()

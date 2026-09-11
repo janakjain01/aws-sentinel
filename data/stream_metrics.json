@@ -1,0 +1,13 @@
+{
+  "n_readings": 28020,
+  "n_stations": 20,
+  "batch_seconds": 1.23,
+  "stream_median_ms": 6.127,
+  "stream_p95_ms": 7.421,
+  "stream_max_ms": 142.73,
+  "readings_per_second": 163,
+  "batched_ms_per_reading": 2.558,
+  "batched_readings_per_second": 390,
+  "n_arrival_groups": 1401,
+  "agreement": 0.985
+}

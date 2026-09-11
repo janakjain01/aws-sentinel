@@ -4,10 +4,13 @@
     python -m uvicorn src.api:app --port 8000   (from the project root)
 """
 import os
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+import alerts as al
+import auth
+import feedback as fbk
 import queries as q
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -18,6 +21,73 @@ app = FastAPI(title="AWS Sentinel", version="1.0",
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 _con = q.connect()
+fbk.init(_con)
+_router = al.Router(_con)
+
+
+@app.middleware("http")
+async def require_key(request: Request, call_next):
+    """Every /api route needs a key when SENTINEL_API_KEYS is set.
+
+    /api/health is exempt so a load balancer can probe the service, and the UI
+    itself is exempt because it is a static file, not data.
+    """
+    path = request.url.path
+    if path.startswith("/api") and path != "/api/health":
+        if not auth.check(request.headers.get("X-API-Key")):
+            return JSONResponse({"detail": "missing or invalid X-API-Key"},
+                                status_code=401)
+    return await call_next(request)
+
+
+@app.get("/api/health")
+def health():
+    """Liveness, and an honest statement of whether the API is protected."""
+    import model as _m
+    return dict(status="ok", auth=auth.status(), alert_channels=_router.channels(),
+                explanation=_m.explanation_backend())
+
+
+@app.post("/api/feedback")
+def post_feedback(body: dict):
+    """A field engineer's verdict on one flagged reading.
+
+    Body: station_id, ts, verdict ('confirmed'|'rejected'), and optionally
+    root_cause, rules, actual, operator, note.
+    """
+    try:
+        return fbk.record(_con, body["station_id"], body["ts"], body["verdict"],
+                          root_cause=body.get("root_cause", ""),
+                          rules=body.get("rules", ""), actual=body.get("actual", ""),
+                          operator=body.get("operator", ""), note=body.get("note", ""))
+    except KeyError as e:
+        raise HTTPException(422, f"missing field: {e.args[0]}")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/feedback")
+def get_feedback():
+    """What the feedback loop has changed: thresholds moved, rules muted."""
+    return fbk.summary(_con)
+
+
+@app.post("/api/alerts/dispatch")
+def dispatch(limit: int = 50):
+    """Push current fault episodes to the configured channels, rate-limited."""
+    return _router.dispatch(q.episodes(_con, limit), limit=limit)
+
+
+@app.get("/api/alerts")
+def alert_log(limit: int = 100):
+    """Alerts already delivered, newest first."""
+    rows = _con.execute(
+        """SELECT station_id, root_cause, severity, reason, action, sent_at,
+                  channel, status FROM alerts ORDER BY id DESC LIMIT ?""",
+        (limit,)).fetchall()
+    cols = ["station_id", "root_cause", "severity", "reason", "action",
+            "sent_at", "channel", "status"]
+    return [dict(zip(cols, r)) for r in rows]
 
 
 @app.get("/", include_in_schema=False)
@@ -60,6 +130,24 @@ def neighbours(station_id: str, param: str = "temp_c", hours: int = 336):
     return q.neighbours(_con, station_id, param, hours)
 
 
+@app.get("/api/feed")
+def feed(station: str = None, hours: int = 336):
+    """The quality-controlled stream: bad readings withheld or reconstructed."""
+    return q.feed(_con, station, hours)
+
+
+@app.get("/api/maintenance")
+def maintenance():
+    """Sensors predicted to need attention, soonest first."""
+    return q.maintenance(_con)
+
+
+@app.get("/api/causes")
+def causes():
+    """Root-cause classification across all current flags."""
+    return q.causes(_con)
+
+
 @app.get("/api/missed")
 def missed():
     """Injected faults inside the screened window that were never flagged."""
@@ -70,6 +158,17 @@ def missed():
 def curve():
     """Precision and recall as a function of the model threshold."""
     return q.curve(_con)
+
+
+@app.get("/api/readiness")
+def readiness():
+    """Per station: how deep its record is, and which checks that unlocks.
+
+    A station without enough history is reported as `provisional` with the
+    withheld tests named -- so "no faults" is never read as "healthy" when the
+    honest statement is "not enough history to say".
+    """
+    return q.readiness(_con)
 
 
 @app.get("/api/metrics")

@@ -1,0 +1,28 @@
+{
+  "n_stations": 20,
+  "n_rows": 157646,
+  "missing_share": 0.1838,
+  "flag_rate": 0.9708,
+  "dewpoint_violation_share": 1.6e-05,
+  "rules_fired": {
+    "PHYSICS_dewpoint": 1,
+    "STUCK_temp_c": 201,
+    "STUCK_rh_pct": 16,
+    "STEP_temp_c": 50,
+    "DEAD_missing": 110731,
+    "BUDDY_temp_c": 7,
+    "BUDDY_pressure_hpa": 31,
+    "DRIFT_temp_c": 670,
+    "DRIFT_rh_pct": 760,
+    "NOISE_temp_c": 12,
+    "NOISE_rh_pct": 1,
+    "CLIMO_temp_c": 74,
+    "CLIMO_pressure_hpa": 3
+  },
+  "neighbour_premise": {
+    "n_near": 2,
+    "n_far": 151,
+    "median_near": 0.967,
+    "median_far": 0.825
+  }
+}

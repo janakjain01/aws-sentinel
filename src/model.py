@@ -50,3 +50,86 @@ def score(bundle, df):
         return pd.Series(0.0, index=df.index)
     X = matrix(df, bundle["features"])
     return pd.Series(bundle["model"].predict_proba(X)[:, 1], index=df.index)
+
+
+# ---------------------------------------------------------------- explainability
+# The problem statement asks for "explainable AI-based reasoning" and names
+# SHAP/LIME as preferable. Both are optional third-party packages; where neither
+# is installed we compute occlusion-based local attribution instead, which is
+# model-agnostic and needs nothing beyond the fitted estimator: replace one
+# feature with its population median, re-score, and the drop in fault
+# probability is that feature's contribution to THIS prediction.
+def attribute(bundle, df, top_k=3):
+    """Per-row feature attribution. Returns a list of (feature, contribution).
+
+    SHAP is used when the package is installed -- the problem statement names it
+    as preferable, and it is the stronger method. Where it is absent we compute
+    occlusion attribution instead: replace one feature with its population
+    median, re-score, and the drop in fault probability is that feature's
+    contribution to THIS prediction. Model-agnostic, needs nothing beyond the
+    fitted estimator, and returns values in the same units, so the dashboard
+    renders either one unchanged.
+    """
+    if bundle is None or len(df) == 0:
+        return [[] for _ in range(len(df))]
+    cols = bundle["features"]
+    X = matrix(df, cols)
+
+    contrib = try_shap(bundle, df, max_rows=len(df))
+    if contrib is None:
+        base = bundle["model"].predict_proba(X)[:, 1]
+        med = np.median(X, axis=0)
+        contrib = np.zeros_like(X)
+        for j in range(X.shape[1]):
+            Xj = X.copy()
+            Xj[:, j] = med[j]
+            contrib[:, j] = base - bundle["model"].predict_proba(Xj)[:, 1]
+    out = []
+    for i in range(len(X)):
+        order = np.argsort(-np.abs(contrib[i]))[:top_k]
+        out.append([(cols[j], round(float(contrib[i, j]), 4)) for j in order
+                    if abs(contrib[i, j]) > 1e-4])
+    return out
+
+
+def try_shap(bundle, df, max_rows=2000):
+    """SHAP values for these rows, or None if SHAP is not installed.
+
+    Kept as a separate entry point so a deployment that installs shap gets the
+    stronger explanation without any other code changing. `attribute()` calls it
+    first and falls back on its own.
+    """
+    if bundle is None or len(df) == 0:
+        return None
+    try:
+        import shap                                        # noqa: F401
+    except Exception:
+        return None
+    try:
+        cols = bundle["features"]
+        X = matrix(df.head(max_rows), cols)
+        expl = shap.TreeExplainer(bundle["model"])
+        vals = expl.shap_values(X)
+        # Binary classifiers return either one array or a list of two; take the
+        # positive class either way.
+        if isinstance(vals, list):
+            vals = vals[-1]
+        vals = np.asarray(vals)
+        if vals.ndim == 3:                                 # (rows, features, classes)
+            vals = vals[:, :, -1]
+        return vals if vals.shape == X.shape else None
+    except Exception:
+        # A SHAP version whose API differs, or a model it cannot walk. An
+        # explanation that crashes the screening pass is worse than a weaker
+        # explanation, so this falls back rather than raising.
+        return None
+
+
+def explanation_backend(bundle=None):
+    """Which attribution path is live. Reported by the API so the dashboard can
+    say which one produced the numbers on screen, rather than implying SHAP."""
+    try:
+        import shap
+        return f"shap {getattr(shap, '__version__', '?')}"
+    except Exception:
+        return "occlusion (shap not installed)"

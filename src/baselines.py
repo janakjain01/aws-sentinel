@@ -8,7 +8,11 @@ builds that table and reads it back.
 import numpy as np
 import pandas as pd
 
-PARAMS = ["temp_c", "rh_pct", "pressure_hpa", "wind_speed_ms"]
+# SIH26073 permits ONLY these three: "using only the following parameters:
+# Temperature (degC), Atmospheric Pressure (hPa), Relative Humidity (%)".
+# Dew point is DERIVED from temperature and humidity, not an extra input --
+# it is the multivariate consistency check the statement asks for.
+PARAMS = ["temp_c", "rh_pct", "pressure_hpa"]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS baselines (

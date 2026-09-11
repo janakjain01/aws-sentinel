@@ -23,7 +23,6 @@ MAGNITUDE = {
     "temp_c":        dict(spike=(8.0, 22.0),  drift=(3.0, 9.0),   noise=3.5),
     "rh_pct":        dict(spike=(25.0, 55.0), drift=(10.0, 30.0), noise=12.0),
     "pressure_hpa":  dict(spike=(6.0, 20.0),  drift=(3.0, 12.0),  noise=4.0),
-    "wind_speed_ms": dict(spike=(12.0, 35.0), drift=(2.0, 6.0),   noise=3.0),
 }
 PARAMS = list(MAGNITUDE)
 
@@ -72,7 +71,7 @@ def inject(df, rng, n_events=6):
             out.loc[sl, param] = seg + ramp
 
         elif ftype == "DEAD":
-            for p in PARAMS + ["dew_point_c", "rain_mm"]:
+            for p in PARAMS + ["dew_point_c"]:
                 out.loc[sl, p] = np.nan
             param = "ALL"
 

@@ -90,11 +90,46 @@ def alert_log(limit: int = 100):
     return [dict(zip(cols, r)) for r in rows]
 
 
+MAP_UI = os.path.join(ROOT, "ui", "map_dashboard.html")
+SIM_UI = os.path.join(ROOT, "ui", "fault_simulator.html")
+TREND_UI = os.path.join(ROOT, "ui", "trend_report.html")
+
+
 @app.get("/", include_in_schema=False)
 def index():
     if not os.path.exists(UI):
         return JSONResponse({"service": "AWS Sentinel", "docs": "/docs"})
     return FileResponse(UI)
+
+
+@app.get("/map", include_in_schema=False)
+def map_page():
+    if not os.path.exists(MAP_UI):
+        raise HTTPException(404, "map dashboard not found")
+    return FileResponse(MAP_UI)
+
+
+@app.get("/simulator", include_in_schema=False)
+def sim_page():
+    if not os.path.exists(SIM_UI):
+        raise HTTPException(404, "fault simulator not found")
+    return FileResponse(SIM_UI)
+
+
+@app.get("/trends", include_in_schema=False)
+def trends_page():
+    if not os.path.exists(TREND_UI):
+        raise HTTPException(404, "trend report not found")
+    return FileResponse(TREND_UI)
+
+
+@app.get("/api/trends", include_in_schema=False)
+@app.get("/data/trend_report.json", include_in_schema=False)
+def trend_json():
+    trend_path = os.path.join(ROOT, "data", "trend_report.json")
+    if not os.path.exists(trend_path):
+        raise HTTPException(404, "trend data not generated yet")
+    return FileResponse(trend_path, media_type="application/json")
 
 
 @app.get("/api/status")

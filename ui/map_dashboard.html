@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyGuard AI — Interactive AWS Network Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg-dark: #12161f;
+            --card-dark: #1a202c;
+            --text-light: #eceff1;
+            --text-muted: #90a4ae;
+            --ok: #10b981;
+            --suspect: #f59e0b;
+            --fault: #ef4444;
+            --offline: #64748b;
+            --accent: #38bdf8;
+            --border: #2d3748;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            padding: 12px 24px;
+            background: var(--card-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+        }
+        .logo-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-title h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-stats {
+            display: flex;
+            gap: 12px;
+        }
+        .stat-badge {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .stat-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .clock {
+            font-size: 0.95rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+        .main-container {
+            display: flex;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 320px;
+            padding: 18px;
+            background: var(--card-dark);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+            background: #0b0f19;
+        }
+        
+        .pulse {
+            animation: pulsing 1.8s infinite;
+        }
+        @keyframes pulsing {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+            70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 9px 12px;
+            background: #111827;
+            color: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            border-color: var(--accent);
+        }
+        
+        .episodes-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .episode-card {
+            padding: 10px;
+            background: #111827;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--fault);
+            border-radius: 4px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .episode-card:hover {
+            background: #1f2937;
+        }
+        .episode-title {
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .episode-cause {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .episode-reason {
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .legend {
+            background: rgba(26, 32, 44, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        .legend h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .legend-item:last-child { margin-bottom: 0; }
+        .legend-item i {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Leaflet customizations */
+        .leaflet-popup-content-wrapper {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        .leaflet-popup-tip {
+            background: #1e293b;
+        }
+        .popup-header {
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .popup-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+        .popup-body {
+            font-size: 0.85rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+        .popup-row {
+            margin-bottom: 4px;
+        }
+        .popup-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .popup-action {
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 4px;
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-title">
+            <a href="/" style="text-decoration:none; padding:5px 12px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:6px; color:#38bdf8; font-weight:600; font-size:0.8rem; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">← Dashboard</a>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <h1>SkyGuard AI &mdash; Network Map</h1>
+        </div>
+        <div class="header-stats">
+            <div class="stat-badge"><span class="dot" style="background:var(--ok)"></span> Normal: <span id="count-ok">0</span></div>
+            <div class="stat-badge"><span class="dot" style="background:var(--suspect)"></span> Suspect: <span id="count-suspect">0</span></div>
+            <div class="stat-badge"><span class="dot" style="background:var(--fault)"></span> Faults: <span id="count-fault">0</span></div>
+            <div class="stat-badge"><span class="dot" style="background:var(--offline)"></span> Offline: <span id="count-offline">0</span></div>
+        </div>
+        <div class="clock" id="clock">--:--:--</div>
+    </header>
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="filter-group">
+                <label>Search Station</label>
+                <input type="text" id="search" placeholder="Type city or station name..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="statusFilter" onchange="applyFilters()">
+                    <option value="all">All Statuses</option>
+                    <option value="ok">Normal (OK)</option>
+                    <option value="suspect">Suspect</option>
+                    <option value="fault">Fault</option>
+                    <option value="offline">Offline</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>State / Region</label>
+                <select id="stateFilter" onchange="applyFilters()">
+                    <option value="all">All States</option>
+                </select>
+            </div>
+            
+            <div style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+                <label style="font-size:0.8rem; text-transform:uppercase; font-weight:600; color:var(--text-muted); margin-bottom:8px;">
+                    Active Fault Episodes (<span id="episodes-count">0</span>)
+                </label>
+                <div class="episodes-panel" id="activeEpisodes"></div>
+            </div>
+        </div>
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const DEFAULT_STATIONS = [{"id": "AWS0001", "name": "Delhi Safdarjung", "state": "Delhi", "lat": 28.58, "lon": 77.21, "elevation": 216.0, "status": "offline", "reason": "No data received from station", "score": 0.0, "root_cause": "DEAD", "recommended_action": "Check power supply and communications link", "temp": null, "rh": null, "pressure": null, "neighbours": [{"id": "AWS0002", "lat": 28.82, "lon": 77.07, "name": "Delhi Mungeshpur", "dist_km": 30.0}, {"id": "AWS0041", "lat": 30.32, "lon": 78.03, "name": "Dehradun", "dist_km": 209.1}, {"id": "AWS0003", "lat": 26.92, "lon": 75.79, "name": "Jaipur", "dist_km": 231.5}]}, {"id": "AWS0002", "name": "Delhi Mungeshpur", "state": "Delhi", "lat": 28.82, "lon": 77.07, "elevation": 220.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0001", "lat": 28.58, "lon": 77.21, "name": "Delhi Safdarjung", "dist_km": 30.0}, {"id": "AWS0041", "lat": 30.32, "lon": 78.03, "name": "Dehradun", "dist_km": 190.9}, {"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 214.2}]}, {"id": "AWS0003", "name": "Jaipur", "state": "Rajasthan", "lat": 26.92, "lon": 75.79, "elevation": 431.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0001", "lat": 28.58, "lon": 77.21, "name": "Delhi Safdarjung", "dist_km": 231.5}, {"id": "AWS0002", "lat": 28.82, "lon": 77.07, "name": "Delhi Mungeshpur", "dist_km": 245.9}, {"id": "AWS0005", "lat": 28.02, "lon": 73.31, "name": "Bikaner", "dist_km": 273.5}]}, {"id": "AWS0004", "name": "Jodhpur", "state": "Rajasthan", "lat": 26.24, "lon": 73.02, "elevation": 231.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0005", "lat": 28.02, "lon": 73.31, "name": "Bikaner", "dist_km": 200.0}, {"id": "AWS0003", "lat": 26.92, "lon": 75.79, "name": "Jaipur", "dist_km": 285.6}, {"id": "AWS0006", "lat": 23.03, "lon": 72.58, "name": "Ahmedabad", "dist_km": 359.7}]}, {"id": "AWS0005", "name": "Bikaner", "state": "Rajasthan", "lat": 28.02, "lon": 73.31, "elevation": 242.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0004", "lat": 26.24, "lon": 73.02, "name": "Jodhpur", "dist_km": 200.0}, {"id": "AWS0003", "lat": 26.92, "lon": 75.79, "name": "Jaipur", "dist_km": 273.5}, {"id": "AWS0002", "lat": 28.82, "lon": 77.07, "name": "Delhi Mungeshpur", "dist_km": 378.3}]}, {"id": "AWS0006", "name": "Ahmedabad", "state": "Gujarat", "lat": 23.03, "lon": 72.58, "elevation": 53.0, "status": "suspect", "reason": "rh_pct scatter is 4.2x this station's normal - unstable sensor", "score": 0.58, "root_cause": "NOISE", "recommended_action": "Inspect wiring, shielding and grounding", "temp": 26.1, "rh": 88, "pressure": 1014.2, "neighbours": [{"id": "AWS0007", "lat": 23.25, "lon": 69.67, "name": "Bhuj", "dist_km": 298.5}, {"id": "AWS0035", "lat": 22.72, "lon": 75.86, "name": "Indore", "dist_km": 337.8}, {"id": "AWS0004", "lat": 26.24, "lon": 73.02, "name": "Jodhpur", "dist_km": 359.7}]}, {"id": "AWS0007", "name": "Bhuj", "state": "Gujarat", "lat": 23.25, "lon": 69.67, "elevation": 110.0, "status": "ok", "reason": "", "score": 0.16, "root_cause": "", "recommended_action": "", "temp": 30.0, "rh": 51, "pressure": 1011, "neighbours": [{"id": "AWS0006", "lat": 23.03, "lon": 72.58, "name": "Ahmedabad", "dist_km": 298.5}, {"id": "AWS0004", "lat": 26.24, "lon": 73.02, "name": "Jodhpur", "dist_km": 474.3}, {"id": "AWS0011", "lat": 19.99, "lon": 73.79, "name": "Nashik", "dist_km": 559.2}]}, {"id": "AWS0008", "name": "Mumbai Colaba", "state": "Maharashtra", "lat": 18.91, "lon": 72.81, "elevation": 11.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0009", "lat": 18.52, "lon": 73.86, "name": "Pune", "dist_km": 118.8}, {"id": "AWS0011", "lat": 19.99, "lon": 73.79, "name": "Nashik", "dist_km": 158.0}, {"id": "AWS0012", "lat": 15.49, "lon": 73.83, "name": "Panaji", "dist_km": 395.4}]}, {"id": "AWS0009", "name": "Pune", "state": "Maharashtra", "lat": 18.52, "lon": 73.86, "elevation": 560.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0008", "lat": 18.91, "lon": 72.81, "name": "Mumbai Colaba", "dist_km": 118.8}, {"id": "AWS0011", "lat": 19.99, "lon": 73.79, "name": "Nashik", "dist_km": 163.6}, {"id": "AWS0012", "lat": 15.49, "lon": 73.83, "name": "Panaji", "dist_km": 336.9}]}, {"id": "AWS0010", "name": "Nagpur", "state": "Maharashtra", "lat": 21.15, "lon": 79.09, "elevation": 310.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0036", "lat": 23.18, "lon": 79.99, "name": "Jabalpur", "dist_km": 244.0}, {"id": "AWS0037", "lat": 21.25, "lon": 81.63, "name": "Raipur", "dist_km": 263.6}, {"id": "AWS0034", "lat": 23.26, "lon": 77.41, "name": "Bhopal", "dist_km": 291.5}]}, {"id": "AWS0011", "name": "Nashik", "state": "Maharashtra", "lat": 19.99, "lon": 73.79, "elevation": 700.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0008", "lat": 18.91, "lon": 72.81, "name": "Mumbai Colaba", "dist_km": 158.0}, {"id": "AWS0009", "lat": 18.52, "lon": 73.86, "name": "Pune", "dist_km": 163.6}, {"id": "AWS0006", "lat": 23.03, "lon": 72.58, "name": "Ahmedabad", "dist_km": 360.5}]}, {"id": "AWS0012", "name": "Panaji", "state": "Goa", "lat": 15.49, "lon": 73.83, "elevation": 7.0, "status": "ok", "reason": "", "score": 0.06, "root_cause": "", "recommended_action": "", "temp": 35.0, "rh": 56, "pressure": 1016, "neighbours": [{"id": "AWS0014", "lat": 12.91, "lon": 74.86, "name": "Mangaluru", "dist_km": 307.6}, {"id": "AWS0009", "lat": 18.52, "lon": 73.86, "name": "Pune", "dist_km": 336.9}, {"id": "AWS0008", "lat": 18.91, "lon": 72.81, "name": "Mumbai Colaba", "dist_km": 395.4}]}, {"id": "AWS0013", "name": "Bengaluru", "state": "Karnataka", "lat": 12.97, "lon": 77.59, "elevation": 920.0, "status": "ok", "reason": "", "score": 0.08, "root_cause": "", "recommended_action": "", "temp": 24.0, "rh": 57, "pressure": 1017, "neighbours": [{"id": "AWS0016", "lat": 11.0, "lon": 76.97, "name": "Coimbatore", "dist_km": 229.2}, {"id": "AWS0015", "lat": 13.06, "lon": 80.25, "name": "Chennai Nungambakkam", "dist_km": 288.4}, {"id": "AWS0014", "lat": 12.91, "lon": 74.86, "name": "Mangaluru", "dist_km": 295.9}]}, {"id": "AWS0014", "name": "Mangaluru", "state": "Karnataka", "lat": 12.91, "lon": 74.86, "elevation": 22.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0013", "lat": 12.97, "lon": 77.59, "name": "Bengaluru", "dist_km": 295.9}, {"id": "AWS0012", "lat": 15.49, "lon": 73.83, "name": "Panaji", "dist_km": 307.6}, {"id": "AWS0016", "lat": 11.0, "lon": 76.97, "name": "Coimbatore", "dist_km": 312.7}]}, {"id": "AWS0015", "name": "Chennai Nungambakkam", "state": "Tamil Nadu", "lat": 13.06, "lon": 80.25, "elevation": 16.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0013", "lat": 12.97, "lon": 77.59, "name": "Bengaluru", "dist_km": 288.4}, {"id": "AWS0022", "lat": 16.51, "lon": 80.65, "name": "Vijayawada", "dist_km": 386.0}, {"id": "AWS0017", "lat": 9.93, "lon": 78.12, "name": "Madurai", "dist_km": 418.3}]}, {"id": "AWS0016", "name": "Coimbatore", "state": "Tamil Nadu", "lat": 11.0, "lon": 76.97, "elevation": 411.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0019", "lat": 9.93, "lon": 76.27, "name": "Kochi", "dist_km": 141.5}, {"id": "AWS0017", "lat": 9.93, "lon": 78.12, "name": "Madurai", "dist_km": 173.1}, {"id": "AWS0013", "lat": 12.97, "lon": 77.59, "name": "Bengaluru", "dist_km": 229.2}]}, {"id": "AWS0017", "name": "Madurai", "state": "Tamil Nadu", "lat": 9.93, "lon": 78.12, "elevation": 101.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0016", "lat": 11.0, "lon": 76.97, "name": "Coimbatore", "dist_km": 173.1}, {"id": "AWS0019", "lat": 9.93, "lon": 76.27, "name": "Kochi", "dist_km": 202.6}, {"id": "AWS0018", "lat": 8.52, "lon": 76.94, "name": "Thiruvananthapuram", "dist_km": 203.4}]}, {"id": "AWS0018", "name": "Thiruvananthapuram", "state": "Kerala", "lat": 8.52, "lon": 76.94, "elevation": 10.0, "status": "ok", "reason": "", "score": 0.18000000000000002, "root_cause": "", "recommended_action": "", "temp": 29.0, "rh": 62, "pressure": 1007, "neighbours": [{"id": "AWS0019", "lat": 9.93, "lon": 76.27, "name": "Kochi", "dist_km": 173.2}, {"id": "AWS0017", "lat": 9.93, "lon": 78.12, "name": "Madurai", "dist_km": 203.4}, {"id": "AWS0016", "lat": 11.0, "lon": 76.97, "name": "Coimbatore", "dist_km": 275.8}]}, {"id": "AWS0019", "name": "Kochi", "state": "Kerala", "lat": 9.93, "lon": 76.27, "elevation": 8.0, "status": "ok", "reason": "", "score": 0.2, "root_cause": "", "recommended_action": "", "temp": 30.0, "rh": 63, "pressure": 1008, "neighbours": [{"id": "AWS0016", "lat": 11.0, "lon": 76.97, "name": "Coimbatore", "dist_km": 141.5}, {"id": "AWS0018", "lat": 8.52, "lon": 76.94, "name": "Thiruvananthapuram", "dist_km": 173.2}, {"id": "AWS0017", "lat": 9.93, "lon": 78.12, "name": "Madurai", "dist_km": 202.6}]}, {"id": "AWS0020", "name": "Hyderabad", "state": "Telangana", "lat": 17.39, "lon": 78.49, "elevation": 505.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0022", "lat": 16.51, "lon": 80.65, "name": "Vijayawada", "dist_km": 249.7}, {"id": "AWS0010", "lat": 21.15, "lon": 79.09, "name": "Nagpur", "dist_km": 422.8}, {"id": "AWS0013", "lat": 12.97, "lon": 77.59, "name": "Bengaluru", "dist_km": 500.9}]}, {"id": "AWS0021", "name": "Visakhapatnam", "state": "Andhra Pradesh", "lat": 17.69, "lon": 83.22, "elevation": 45.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0022", "lat": 16.51, "lon": 80.65, "name": "Vijayawada", "dist_km": 303.0}, {"id": "AWS0024", "lat": 19.81, "lon": 85.83, "name": "Puri", "dist_km": 362.1}, {"id": "AWS0023", "lat": 20.3, "lon": 85.82, "name": "Bhubaneswar", "dist_km": 398.7}]}, {"id": "AWS0022", "name": "Vijayawada", "state": "Andhra Pradesh", "lat": 16.51, "lon": 80.65, "elevation": 23.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0020", "lat": 17.39, "lon": 78.49, "name": "Hyderabad", "dist_km": 249.7}, {"id": "AWS0021", "lat": 17.69, "lon": 83.22, "name": "Visakhapatnam", "dist_km": 303.0}, {"id": "AWS0015", "lat": 13.06, "lon": 80.25, "name": "Chennai Nungambakkam", "dist_km": 386.0}]}, {"id": "AWS0023", "name": "Bhubaneswar", "state": "Odisha", "lat": 20.3, "lon": 85.82, "elevation": 45.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0024", "lat": 19.81, "lon": 85.83, "name": "Puri", "dist_km": 54.5}, {"id": "AWS0026", "lat": 21.63, "lon": 87.51, "name": "Digha", "dist_km": 229.5}, {"id": "AWS0029", "lat": 23.34, "lon": 85.31, "name": "Ranchi", "dist_km": 342.1}]}, {"id": "AWS0024", "name": "Puri", "state": "Odisha", "lat": 19.81, "lon": 85.83, "elevation": 6.0, "status": "ok", "reason": "", "score": 0.1, "root_cause": "", "recommended_action": "", "temp": 35.0, "rh": 68, "pressure": 1013, "neighbours": [{"id": "AWS0023", "lat": 20.3, "lon": 85.82, "name": "Bhubaneswar", "dist_km": 54.5}, {"id": "AWS0026", "lat": 21.63, "lon": 87.51, "name": "Digha", "dist_km": 267.4}, {"id": "AWS0021", "lat": 17.69, "lon": 83.22, "name": "Visakhapatnam", "dist_km": 362.1}]}, {"id": "AWS0025", "name": "Kolkata Alipore", "state": "West Bengal", "lat": 22.54, "lon": 88.34, "elevation": 6.0, "status": "ok", "reason": "", "score": 0.12, "root_cause": "", "recommended_action": "", "temp": 24.0, "rh": 69, "pressure": 1014, "neighbours": [{"id": "AWS0026", "lat": 21.63, "lon": 87.51, "name": "Digha", "dist_km": 132.5}, {"id": "AWS0029", "lat": 23.34, "lon": 85.31, "name": "Ranchi", "dist_km": 322.8}, {"id": "AWS0023", "lat": 20.3, "lon": 85.82, "name": "Bhubaneswar", "dist_km": 360.7}]}, {"id": "AWS0026", "name": "Digha", "state": "West Bengal", "lat": 21.63, "lon": 87.51, "elevation": 5.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0025", "lat": 22.54, "lon": 88.34, "name": "Kolkata Alipore", "dist_km": 132.5}, {"id": "AWS0023", "lat": 20.3, "lon": 85.82, "name": "Bhubaneswar", "dist_km": 229.5}, {"id": "AWS0024", "lat": 19.81, "lon": 85.83, "name": "Puri", "dist_km": 267.4}]}, {"id": "AWS0027", "name": "Patna", "state": "Bihar", "lat": 25.61, "lon": 85.14, "elevation": 53.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0028", "lat": 24.79, "lon": 85.0, "name": "Gaya", "dist_km": 92.3}, {"id": "AWS0033", "lat": 26.76, "lon": 83.37, "name": "Gorakhpur", "dist_km": 218.0}, {"id": "AWS0030", "lat": 25.32, "lon": 82.97, "name": "Varanasi", "dist_km": 220.2}]}, {"id": "AWS0028", "name": "Gaya", "state": "Bihar", "lat": 24.79, "lon": 85.0, "elevation": 111.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0027", "lat": 25.61, "lon": 85.14, "name": "Patna", "dist_km": 92.3}, {"id": "AWS0029", "lat": 23.34, "lon": 85.31, "name": "Ranchi", "dist_km": 164.3}, {"id": "AWS0030", "lat": 25.32, "lon": 82.97, "name": "Varanasi", "dist_km": 212.8}]}, {"id": "AWS0029", "name": "Ranchi", "state": "Jharkhand", "lat": 23.34, "lon": 85.31, "elevation": 651.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0028", "lat": 24.79, "lon": 85.0, "name": "Gaya", "dist_km": 164.3}, {"id": "AWS0027", "lat": 25.61, "lon": 85.14, "name": "Patna", "dist_km": 253.0}, {"id": "AWS0026", "lat": 21.63, "lon": 87.51, "name": "Digha", "dist_km": 295.4}]}, {"id": "AWS0030", "name": "Varanasi", "state": "Uttar Pradesh", "lat": 25.32, "lon": 82.97, "elevation": 81.0, "status": "suspect", "reason": "rh_pct scatter is 4.2x this station's normal - unstable sensor", "score": 0.58, "root_cause": "NOISE", "recommended_action": "Inspect wiring, shielding and grounding", "temp": 26.1, "rh": 88, "pressure": 1014.2, "neighbours": [{"id": "AWS0033", "lat": 26.76, "lon": 83.37, "name": "Gorakhpur", "dist_km": 165.0}, {"id": "AWS0028", "lat": 24.79, "lon": 85.0, "name": "Gaya", "dist_km": 212.8}, {"id": "AWS0027", "lat": 25.61, "lon": 85.14, "name": "Patna", "dist_km": 220.2}]}, {"id": "AWS0031", "name": "Lucknow", "state": "Uttar Pradesh", "lat": 26.85, "lon": 80.95, "elevation": 123.0, "status": "ok", "reason": "", "score": 0.04, "root_cause": "", "recommended_action": "", "temp": 30.0, "rh": 75, "pressure": 1005, "neighbours": [{"id": "AWS0032", "lat": 26.45, "lon": 80.33, "name": "Kanpur", "dist_km": 76.0}, {"id": "AWS0033", "lat": 26.76, "lon": 83.37, "name": "Gorakhpur", "dist_km": 240.4}, {"id": "AWS0030", "lat": 25.32, "lon": 82.97, "name": "Varanasi", "dist_km": 263.9}]}, {"id": "AWS0032", "name": "Kanpur", "state": "Uttar Pradesh", "lat": 26.45, "lon": 80.33, "elevation": 126.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0031", "lat": 26.85, "lon": 80.95, "name": "Lucknow", "dist_km": 76.0}, {"id": "AWS0030", "lat": 25.32, "lon": 82.97, "name": "Varanasi", "dist_km": 292.5}, {"id": "AWS0033", "lat": 26.76, "lon": 83.37, "name": "Gorakhpur", "dist_km": 304.2}]}, {"id": "AWS0033", "name": "Gorakhpur", "state": "Uttar Pradesh", "lat": 26.76, "lon": 83.37, "elevation": 84.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0030", "lat": 25.32, "lon": 82.97, "name": "Varanasi", "dist_km": 165.0}, {"id": "AWS0027", "lat": 25.61, "lon": 85.14, "name": "Patna", "dist_km": 218.0}, {"id": "AWS0031", "lat": 26.85, "lon": 80.95, "name": "Lucknow", "dist_km": 240.4}]}, {"id": "AWS0034", "name": "Bhopal", "state": "Madhya Pradesh", "lat": 23.26, "lon": 77.41, "elevation": 523.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0035", "lat": 22.72, "lon": 75.86, "name": "Indore", "dist_km": 169.6}, {"id": "AWS0036", "lat": 23.18, "lon": 79.99, "name": "Jabalpur", "dist_km": 263.8}, {"id": "AWS0010", "lat": 21.15, "lon": 79.09, "name": "Nagpur", "dist_km": 291.5}]}, {"id": "AWS0035", "name": "Indore", "state": "Madhya Pradesh", "lat": 22.72, "lon": 75.86, "elevation": 553.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0034", "lat": 23.26, "lon": 77.41, "name": "Bhopal", "dist_km": 169.6}, {"id": "AWS0006", "lat": 23.03, "lon": 72.58, "name": "Ahmedabad", "dist_km": 337.8}, {"id": "AWS0011", "lat": 19.99, "lon": 73.79, "name": "Nashik", "dist_km": 371.6}]}, {"id": "AWS0036", "name": "Jabalpur", "state": "Madhya Pradesh", "lat": 23.18, "lon": 79.99, "elevation": 411.0, "status": "ok", "reason": "", "score": 0.14, "root_cause": "", "recommended_action": "", "temp": 35.0, "rh": 80, "pressure": 1010, "neighbours": [{"id": "AWS0010", "lat": 21.15, "lon": 79.09, "name": "Nagpur", "dist_km": 244.0}, {"id": "AWS0034", "lat": 23.26, "lon": 77.41, "name": "Bhopal", "dist_km": 263.8}, {"id": "AWS0037", "lat": 21.25, "lon": 81.63, "name": "Raipur", "dist_km": 273.0}]}, {"id": "AWS0037", "name": "Raipur", "state": "Chhattisgarh", "lat": 21.25, "lon": 81.63, "elevation": 298.0, "status": "ok", "reason": "", "score": 0.16, "root_cause": "", "recommended_action": "", "temp": 24.0, "rh": 81, "pressure": 1011, "neighbours": [{"id": "AWS0010", "lat": 21.15, "lon": 79.09, "name": "Nagpur", "dist_km": 263.6}, {"id": "AWS0036", "lat": 23.18, "lon": 79.99, "name": "Jabalpur", "dist_km": 273.0}, {"id": "AWS0021", "lat": 17.69, "lon": 83.22, "name": "Visakhapatnam", "dist_km": 429.5}]}, {"id": "AWS0038", "name": "Chandigarh", "state": "Chandigarh", "lat": 30.73, "lon": 76.78, "elevation": 321.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 55.5}, {"id": "AWS0040", "lat": 30.9, "lon": 75.86, "name": "Ludhiana", "dist_km": 89.9}, {"id": "AWS0041", "lat": 30.32, "lon": 78.03, "name": "Dehradun", "dist_km": 128.1}]}, {"id": "AWS0039", "name": "Amritsar", "state": "Punjab", "lat": 31.63, "lon": 74.87, "elevation": 234.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0040", "lat": 30.9, "lon": 75.86, "name": "Ludhiana", "dist_km": 124.3}, {"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 207.4}, {"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 226.2}]}, {"id": "AWS0040", "name": "Ludhiana", "state": "Punjab", "lat": 30.9, "lon": 75.86, "elevation": 244.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 89.9}, {"id": "AWS0039", "lat": 31.63, "lon": 74.87, "name": "Amritsar", "dist_km": 124.3}, {"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 126.8}]}, {"id": "AWS0041", "name": "Dehradun", "state": "Uttarakhand", "lat": 30.32, "lon": 78.03, "elevation": 640.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 119.5}, {"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 128.1}, {"id": "AWS0002", "lat": 28.82, "lon": 77.07, "name": "Delhi Mungeshpur", "dist_km": 190.9}]}, {"id": "AWS0042", "name": "Shimla", "state": "Himachal Pradesh", "lat": 31.1, "lon": 77.17, "elevation": 2100.0, "status": "ok", "reason": "", "score": 0.06, "root_cause": "", "recommended_action": "", "temp": 29.0, "rh": 46, "pressure": 1016, "neighbours": [{"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 55.5}, {"id": "AWS0041", "lat": 30.32, "lon": 78.03, "name": "Dehradun", "dist_km": 119.5}, {"id": "AWS0043", "lat": 32.24, "lon": 77.19, "name": "Manali", "dist_km": 126.8}]}, {"id": "AWS0043", "name": "Manali", "state": "Himachal Pradesh", "lat": 32.24, "lon": 77.19, "elevation": 2050.0, "status": "ok", "reason": "", "score": 0.08, "root_cause": "", "recommended_action": "", "temp": 30.0, "rh": 47, "pressure": 1017, "neighbours": [{"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 126.8}, {"id": "AWS0038", "lat": 30.73, "lon": 76.78, "name": "Chandigarh", "dist_km": 172.3}, {"id": "AWS0040", "lat": 30.9, "lon": 75.86, "name": "Ludhiana", "dist_km": 195.1}]}, {"id": "AWS0044", "name": "Leh", "state": "Ladakh", "lat": 34.15, "lon": 77.58, "elevation": 3500.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0043", "lat": 32.24, "lon": 77.19, "name": "Manali", "dist_km": 215.5}, {"id": "AWS0045", "lat": 34.08, "lon": 74.8, "name": "Srinagar", "dist_km": 256.0}, {"id": "AWS0042", "lat": 31.1, "lon": 77.17, "name": "Shimla", "dist_km": 341.3}]}, {"id": "AWS0045", "name": "Srinagar", "state": "Jammu & Kashmir", "lat": 34.08, "lon": 74.8, "elevation": 1585.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0044", "lat": 34.15, "lon": 77.58, "name": "Leh", "dist_km": 256.0}, {"id": "AWS0039", "lat": 31.63, "lon": 74.87, "name": "Amritsar", "dist_km": 272.5}, {"id": "AWS0043", "lat": 32.24, "lon": 77.19, "name": "Manali", "dist_km": 302.2}]}, {"id": "AWS0046", "name": "Guwahati", "state": "Assam", "lat": 26.14, "lon": 91.74, "elevation": 55.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0048", "lat": 25.57, "lon": 91.88, "name": "Shillong", "dist_km": 64.9}, {"id": "AWS0047", "lat": 26.32, "lon": 91.0, "name": "Barpeta", "dist_km": 76.5}, {"id": "AWS0049", "lat": 25.3, "lon": 91.7, "name": "Sohra (Cherrapunji)", "dist_km": 93.5}]}, {"id": "AWS0047", "name": "Barpeta", "state": "Assam", "lat": 26.32, "lon": 91.0, "elevation": 35.0, "status": "fault", "reason": "Dew point above air temperature - physically impossible", "score": 0.99, "root_cause": "INCONSISTENT", "recommended_action": "Cross-check humidity and temperature probes together", "temp": 28.5, "rh": 100, "pressure": 1012.3, "neighbours": [{"id": "AWS0046", "lat": 26.14, "lon": 91.74, "name": "Guwahati", "dist_km": 76.5}, {"id": "AWS0048", "lat": 25.57, "lon": 91.88, "name": "Shillong", "dist_km": 121.2}, {"id": "AWS0049", "lat": 25.3, "lon": 91.7, "name": "Sohra (Cherrapunji)", "dist_km": 133.3}]}, {"id": "AWS0048", "name": "Shillong", "state": "Meghalaya", "lat": 25.57, "lon": 91.88, "elevation": 1500.0, "status": "ok", "reason": "", "score": 0.18000000000000002, "root_cause": "", "recommended_action": "", "temp": 35.0, "rh": 52, "pressure": 1007, "neighbours": [{"id": "AWS0049", "lat": 25.3, "lon": 91.7, "name": "Sohra (Cherrapunji)", "dist_km": 35.0}, {"id": "AWS0046", "lat": 26.14, "lon": 91.74, "name": "Guwahati", "dist_km": 64.9}, {"id": "AWS0047", "lat": 26.32, "lon": 91.0, "name": "Barpeta", "dist_km": 121.2}]}, {"id": "AWS0049", "name": "Sohra (Cherrapunji)", "state": "Meghalaya", "lat": 25.3, "lon": 91.7, "elevation": 1430.0, "status": "ok", "reason": "", "score": 0.2, "root_cause": "", "recommended_action": "", "temp": 24.0, "rh": 53, "pressure": 1008, "neighbours": [{"id": "AWS0048", "lat": 25.57, "lon": 91.88, "name": "Shillong", "dist_km": 35.0}, {"id": "AWS0046", "lat": 26.14, "lon": 91.74, "name": "Guwahati", "dist_km": 93.5}, {"id": "AWS0047", "lat": 26.32, "lon": 91.0, "name": "Barpeta", "dist_km": 133.3}]}, {"id": "AWS0050", "name": "Imphal", "state": "Manipur", "lat": 24.82, "lon": 93.94, "elevation": 786.0, "status": "fault", "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck", "score": 0.94, "root_cause": "STUCK", "recommended_action": "Replace or reseat the frozen sensor", "temp": 31.4, "rh": 65, "pressure": 975.2, "neighbours": [{"id": "AWS0048", "lat": 25.57, "lon": 91.88, "name": "Shillong", "dist_km": 223.4}, {"id": "AWS0049", "lat": 25.3, "lon": 91.7, "name": "Sohra (Cherrapunji)", "dist_km": 231.9}, {"id": "AWS0051", "lat": 27.08, "lon": 93.61, "name": "Itanagar", "dist_km": 253.5}]}, {"id": "AWS0051", "name": "Itanagar", "state": "Arunachal Pradesh", "lat": 27.08, "lon": 93.61, "elevation": 750.0, "status": "fault", "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step", "score": 0.98, "root_cause": "SPIKE", "recommended_action": "Inspect wiring and connector for intermittent contact", "temp": 46.8, "rh": 42, "pressure": 1008.5, "neighbours": [{"id": "AWS0046", "lat": 26.14, "lon": 91.74, "name": "Guwahati", "dist_km": 213.3}, {"id": "AWS0048", "lat": 25.57, "lon": 91.88, "name": "Shillong", "dist_km": 240.7}, {"id": "AWS0050", "lat": 24.82, "lon": 93.94, "name": "Imphal", "dist_km": 253.5}]}, {"id": "AWS0052", "name": "Port Blair", "state": "Andaman & Nicobar", "lat": 11.62, "lon": 92.73, "elevation": 14.0, "status": "suspect", "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C", "score": 0.62, "root_cause": "DRIFT", "recommended_action": "Recalibrate against a reference instrument", "temp": 37.2, "rh": 55, "pressure": 1011.0, "neighbours": [{"id": "AWS0024", "lat": 19.81, "lon": 85.83, "name": "Puri", "dist_km": 1172.0}, {"id": "AWS0023", "lat": 20.3, "lon": 85.82, "name": "Bhubaneswar", "dist_km": 1214.9}, {"id": "AWS0021", "lat": 17.69, "lon": 83.22, "name": "Visakhapatnam", "dist_km": 1225.1}]}];
+
+        // Initialize Map centered on India
+        const map = L.map('map', {
+            center: [22.5, 82.0],
+            zoom: 5,
+            minZoom: 4,
+            maxZoom: 14
+        });
+
+        // Clean Basemaps with NO API KEY / WATERMARK required
+        const esriDark = L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        }).addTo(map);
+
+        const osmStandard = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        });
+
+        const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap',
+            maxZoom: 17
+        });
+
+        const baseMaps = {
+            "Dark Canvas (Esri)": esriDark,
+            "Topographic (OpenTopoMap)": openTopo,
+            "OpenStreetMap (Standard)": osmStandard
+        };
+
+        let stationsData = DEFAULT_STATIONS;
+        let markersLayer = L.layerGroup().addTo(map);
+        let heatmapLayer = L.layerGroup();
+        let connectionLayer = L.layerGroup().addTo(map);
+
+        const overlayMaps = {
+            "Station Markers": markersLayer,
+            "Neighbour Links (k=3)": connectionLayer,
+            "Temperature Heat Circles": heatmapLayer
+        };
+
+        L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+
+        const colors = {
+            ok: '#10b981',
+            suspect: '#f59e0b',
+            fault: '#ef4444',
+            offline: '#64748b'
+        };
+
+        // Legend
+        const legend = L.control({ position: 'bottomright' });
+        legend.onAdd = function () {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = `
+                <h4>Station Status</h4>
+                <div class="legend-item"><i style="background:${colors.ok}"></i> OK / Normal</div>
+                <div class="legend-item"><i style="background:${colors.suspect}"></i> Suspect</div>
+                <div class="legend-item"><i style="background:${colors.fault}"></i> Sensor Fault</div>
+                <div class="legend-item"><i style="background:${colors.offline}"></i> Offline</div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString() + ' IST';
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function populateStates(data) {
+            const states = [...new Set(data.map(s => s.state).filter(Boolean))].sort();
+            const select = document.getElementById('stateFilter');
+            const current = select.value;
+            select.innerHTML = '<option value="all">All States</option>';
+            states.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                select.appendChild(opt);
+            });
+            select.value = current;
+        }
+
+        function drawConnections() {
+            connectionLayer.clearLayers();
+            stationsData.forEach(s => {
+                if (s.neighbours && s.neighbours.length > 0) {
+                    s.neighbours.forEach(nbr => {
+                        const line = L.polyline([[s.lat, s.lon], [nbr.lat, nbr.lon]], {
+                            color: '#38bdf8',
+                            weight: 1,
+                            opacity: 0.22,
+                            dashArray: '3, 6'
+                        });
+                        connectionLayer.addLayer(line);
+                    });
+                }
+            });
+        }
+
+        function drawHeatmap() {
+            heatmapLayer.clearLayers();
+            stationsData.forEach(s => {
+                if (s.temp !== undefined && s.temp !== null) {
+                    const temp = s.temp;
+                    let heatColor = '#3b82f6';
+                    if (temp > 40) heatColor = '#dc2626';
+                    else if (temp > 35) heatColor = '#ea580c';
+                    else if (temp > 30) heatColor = '#eab308';
+                    else if (temp > 20) heatColor = '#10b981';
+
+                    const circle = L.circle([s.lat, s.lon], {
+                        radius: 65000,
+                        fillColor: heatColor,
+                        color: heatColor,
+                        weight: 0,
+                        fillOpacity: 0.18
+                    });
+                    heatmapLayer.addLayer(circle);
+                }
+            });
+        }
+
+        function updateCounts() {
+            let ok = 0, suspect = 0, fault = 0, offline = 0;
+            stationsData.forEach(s => {
+                if (s.status === 'fault') fault++;
+                else if (s.status === 'suspect') suspect++;
+                else if (s.status === 'offline') offline++;
+                else ok++;
+            });
+            document.getElementById('count-ok').innerText = ok;
+            document.getElementById('count-suspect').innerText = suspect;
+            document.getElementById('count-fault').innerText = fault;
+            document.getElementById('count-offline').innerText = offline;
+        }
+
+        function applyFilters() {
+            markersLayer.clearLayers();
+            const search = document.getElementById('search').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const state = document.getElementById('stateFilter').value;
+            
+            const episodesList = document.getElementById('activeEpisodes');
+            episodesList.innerHTML = '';
+            let episodeCount = 0;
+
+            stationsData.forEach(station => {
+                const nameMatches = station.name.toLowerCase().includes(search) || station.id.toLowerCase().includes(search);
+                if (search && !nameMatches) return;
+                if (status !== 'all' && station.status !== status) return;
+                if (state !== 'all' && station.state !== state) return;
+
+                const color = colors[station.status] || colors.offline;
+                const isFault = station.status === 'fault';
+
+                const marker = L.circleMarker([station.lat, station.lon], {
+                    radius: isFault ? 9 : 7,
+                    fillColor: color,
+                    color: '#ffffff',
+                    weight: 1.5,
+                    opacity: 0.9,
+                    fillOpacity: 0.85,
+                    className: isFault ? 'pulse' : ''
+                });
+
+                const popupHtml = `
+                    <div class="popup-header">
+                        <span>${station.name}</span>
+                        <span class="popup-badge" style="background:${color}22; color:${color}; border:1px solid ${color};">${station.status}</span>
+                    </div>
+                    <div class="popup-body">
+                        <div class="popup-row"><span class="popup-label">Station ID:</span> ${station.id} | ${station.state}</div>
+                        <div class="popup-row"><span class="popup-label">Position:</span> ${station.lat.toFixed(2)}°N, ${station.lon.toFixed(2)}°E (Elev: ${station.elevation}m)</div>
+                        <div class="popup-row"><span class="popup-label">Telemetry:</span> ${station.temp !== null && station.temp !== undefined ? station.temp + ' °C' : 'N/A'} | ${station.rh || 'N/A'}% RH | ${station.pressure || 'N/A'} hPa</div>
+                        <div class="popup-row"><span class="popup-label">Severity Score:</span> ${typeof station.score === 'number' ? station.score.toFixed(3) : station.score}</div>
+                        ${station.reason ? `<div class="popup-row" style="margin-top:6px; color:#fca5a5;"><b>Reason:</b> ${station.reason}</div>` : ''}
+                        ${station.root_cause ? `<div class="popup-row"><span class="popup-label">Root Cause:</span> <b>${station.root_cause}</b></div>` : ''}
+                        ${station.recommended_action ? `<div class="popup-action"><b>Action:</b> ${station.recommended_action}</div>` : ''}
+                    </div>
+                `;
+                marker.bindPopup(popupHtml);
+                markersLayer.addLayer(marker);
+
+                if (station.status === 'fault' || station.status === 'suspect') {
+                    episodeCount++;
+                    const card = document.createElement('div');
+                    card.className = 'episode-card';
+                    card.style.borderLeftColor = color;
+                    card.innerHTML = `
+                        <div class="episode-title">
+                            <span>${station.name}</span>
+                            <span class="episode-cause" style="background:${color}25; color:${color}">${station.root_cause || station.status.toUpperCase()}</span>
+                        </div>
+                        <div class="episode-reason">${station.reason || 'Telemetry anomaly flagged by severity classifier'}</div>
+                    `;
+                    card.onclick = () => {
+                        map.setView([station.lat, station.lon], 9, { animate: true });
+                        marker.openPopup();
+                    };
+                    episodesList.appendChild(card);
+                }
+            });
+
+            document.getElementById('episodes-count').innerText = episodeCount;
+        }
+
+        async function fetchLiveStations() {
+            try {
+                const res = await fetch('http://127.0.0.1:8000/api/stations');
+                if (res.ok) {
+                    const live = await res.json();
+                    if (Array.isArray(live) && live.length > 0) {
+                        stationsData = live;
+                        populateStates(stationsData);
+                        updateCounts();
+                        drawConnections();
+                        drawHeatmap();
+                        applyFilters();
+                    }
+                }
+            } catch (err) {
+                // Offline fallback mode is active by default with DEFAULT_STATIONS
+            }
+        }
+
+        // Initial setup
+        populateStates(stationsData);
+        updateCounts();
+        drawConnections();
+        drawHeatmap();
+        applyFilters();
+
+        // Attempt live API refresh if running
+        fetchLiveStations();
+        setInterval(fetchLiveStations, 15000);
+    </script>
+</body>
+</html>

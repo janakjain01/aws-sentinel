@@ -30,7 +30,7 @@ Legend: **Done** · **Partial** (built, with a stated limit) · **Not built**
 | 2 | Sensor faults, spikes, frozen values, comms errors | `src/detect.py` R1–R9 | per-type table below | **Done** |
 | 3 | Learn normal temporal and seasonal patterns | `src/baselines.py` | 134,784 (station, param, month, hour) buckets | **Done** |
 | 4 | Multivariate consistency analysis | `src/physics.py` + `PHYSICS_dewpoint` | dew point ≤ air temperature, pressure vs elevation | **Done** |
-| 5 | Confidence scores and explainable reasoning | `src/model.py` `attribute()`, `detect.describe()` | every flag carries a score and a sentence | **Done** — SHAP is a one-line install away via `try_shap()`, not currently installed |
+| 5 | Confidence scores and explainable reasoning | `src/model.py` `attribute()`, `detect.describe()` | every flag carries a score and a sentence | **Done** — SHAP is installed in the current environment and `model.explanation_backend()` reports it; occlusion remains the fallback |
 | 6 | Predict sensor degradation and maintenance | `src/diagnose.py` `degradation()` | `GET /api/maintenance` | **Partial** — never validated against real failure records; nobody has given us maintenance logs |
 | 7 | Suggest corrected/imputed values *(optional)* | `src/repair.py` | feed shares in the README | **Done** — reconstruction of a *present* reading is deliberately off, and the measurement behind that decision is published |
 
@@ -49,7 +49,7 @@ Legend: **Done** · **Partial** (built, with a stated limit) · **Not built**
 
 | | Status |
 |---|---|
-| Explainable AI (SHAP/LIME) *(Preferable)* | **Done, backend depends on the environment** — `model.attribute()` calls SHAP first and falls back to occlusion attribution when the package is absent. `pip install shap` is the only change needed. `GET /api/health` reports which one is live and the dashboard prints it, so the page never implies SHAP when it is running the fallback. |
+| Explainable AI (SHAP/LIME) *(Preferable)* | **Done** — `model.attribute()` calls SHAP first and falls back to occlusion attribution when the package is absent. `GET /api/health` reports which backend is live and the dashboard prints it, so the page never implies SHAP when it is running the fallback. |
 | Edge AI on ESP32 | **Not built** — no hardware, and an untested claim is worse than none. `docs/EDGE_SPLIT.md` sets out which five of the nine checks could run on the chip and which three structurally cannot. |
 
 ## Evaluation criteria

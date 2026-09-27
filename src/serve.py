@@ -18,6 +18,9 @@ import queries as q
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 UI = os.path.join(ROOT, "ui", "live.html")
+MAP_UI = os.path.join(ROOT, "ui", "map_dashboard.html")
+SIM_UI = os.path.join(ROOT, "ui", "fault_simulator.html")
+TREND_UI = os.path.join(ROOT, "ui", "trend_report.html")
 CON = q.connect()
 fbk.init(CON)
 ROUTER = al.Router(CON)
@@ -44,6 +47,14 @@ class Handler(BaseHTTPRequestHandler):
                 if os.path.exists(UI):
                     return self._send(open(UI, "rb").read(), "text/html; charset=utf-8")
                 return self._send({"service": "AWS Sentinel"})
+            if p == "/map" and os.path.exists(MAP_UI):
+                return self._send(open(MAP_UI, "rb").read(), "text/html; charset=utf-8")
+            if p == "/simulator" and os.path.exists(SIM_UI):
+                return self._send(open(SIM_UI, "rb").read(), "text/html; charset=utf-8")
+            if p == "/trends" and os.path.exists(TREND_UI):
+                return self._send(open(TREND_UI, "rb").read(), "text/html; charset=utf-8")
+            if (p == "/data/trend_report.json" or p == "/api/trends") and os.path.exists(os.path.join(ROOT, "data", "trend_report.json")):
+                return self._send(open(os.path.join(ROOT, "data", "trend_report.json"), "rb").read(), "application/json")
             if p == "/api/health":
                 import model as _m
                 return self._send(dict(status="ok", auth=auth.status(),

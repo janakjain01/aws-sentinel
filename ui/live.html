@@ -203,8 +203,15 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
         Every reading is screened against physical law, the station's own history, and its
         neighbours &mdash; and every flag carries a reason.</p>
     </div>
-    <div class="stamp" id="stamp">connecting&hellip;</div>
-    <div class="stamp" id="health" style="margin-top:8px"></div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="/map" target="_blank" style="text-decoration:none; padding:5px 11px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; color:var(--accent); font-weight:600; font-size:12px; display:inline-flex; align-items:center; gap:5px; box-shadow:var(--shadow);">🗺️ GIS Map</a>
+        <a href="/simulator" target="_blank" style="text-decoration:none; padding:5px 11px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; color:var(--accent); font-weight:600; font-size:12px; display:inline-flex; align-items:center; gap:5px; box-shadow:var(--shadow);">⚡ Fault Simulator</a>
+        <a href="/trends" target="_blank" style="text-decoration:none; padding:5px 11px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; color:var(--accent); font-weight:600; font-size:12px; display:inline-flex; align-items:center; gap:5px; box-shadow:var(--shadow);">📈 Trend Reports</a>
+      </div>
+      <div class="stamp" id="stamp">connecting&hellip;</div>
+      <div class="stamp" id="health"></div>
+    </div>
   </header>
 
   <div class="stats" id="stats"></div>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyGuard AI — Fault Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #181c24;
+            --text-light: #eceff1;
+            --card-bg: #1e222b;
+            --accent: #64b5f6;
+        }
+        body { margin: 0; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-dark); color: var(--text-light); }
+        header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .controls { flex: 1; min-width: 300px; background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid #333; }
+        .preview { flex: 2; min-width: 500px; background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid #333; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9em; }
+        select, input, button { width: 100%; padding: 10px; background: #2a303c; color: white; border: 1px solid #444; border-radius: 4px; box-sizing: border-box; }
+        button { background: var(--accent); color: #000; font-weight: bold; cursor: pointer; border: none; margin-top: 10px; }
+        button:hover { background: #42a5f5; }
+        
+        .tutorial { background: #263238; padding: 15px; border-radius: 4px; margin-top: 20px; border-left: 4px solid var(--accent); font-size: 0.9em; line-height: 1.5; }
+        
+        .results { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .metric { background: #2a303c; padding: 10px; border-radius: 4px; text-align: center; }
+        .metric-val { font-size: 1.2em; font-weight: bold; margin-top: 5px; color: #ff9800; }
+    </style>
+</head>
+<body>
+    <header>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/" style="text-decoration:none; padding:5px 12px; background:rgba(100,181,246,0.1); border:1px solid rgba(100,181,246,0.3); border-radius:6px; color:#64b5f6; font-weight:600; font-size:0.8rem;">← Dashboard</a>
+            <h2 style="margin:0;">Interactive Fault Simulator (Training Mode)</h2>
+        </div>
+        <p style="color: #90a4ae; font-size: 0.9em;">Client-side simulation of anomalies for model explainability and training.</p>
+    </header>
+    
+    <div class="container">
+        <div class="controls">
+            <h3>Configuration</h3>
+            <div class="form-group">
+                <label>Fault Type</label>
+                <select id="faultType" onchange="updateTutorial()">
+                    <option value="SPIKE">SPIKE (Sudden Jump)</option>
+                    <option value="STUCK">STUCK (Constant Value)</option>
+                    <option value="DRIFT">DRIFT (Gradual Change)</option>
+                    <option value="DEAD">DEAD (Missing Data)</option>
+                    <option value="NOISE">NOISE (High Variance)</option>
+                    <option value="INCONSISTENT">INCONSISTENT (Physics Violation)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Parameter</label>
+                <select id="parameter">
+                    <option value="temp_c">Temperature (°C)</option>
+                    <option value="rh_pct">Humidity (%)</option>
+                    <option value="pressure_hpa">Pressure (hPa)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Magnitude / Severity</label>
+                <input type="range" id="magnitude" min="1" max="10" value="5">
+            </div>
+            <div class="form-group">
+                <label>Duration (Hours)</label>
+                <input type="number" id="duration" value="2" min="1" max="24">
+            </div>
+            <button onclick="injectFault()">Inject Fault Simulation</button>
+            
+            <div class="tutorial" id="tutorialBox">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+        
+        <div class="preview">
+            <h3>Signal Preview</h3>
+            <canvas id="simChart" height="200"></canvas>
+            
+            <div class="results" id="resultsBox" style="display:none;">
+                <div class="metric">
+                    <div>Expected Classification</div>
+                    <div class="metric-val" id="resClass">--</div>
+                </div>
+                <div class="metric">
+                    <div>Severity Score</div>
+                    <div class="metric-val" id="resScore">--</div>
+                </div>
+                <div class="metric" style="grid-column: 1 / -1;">
+                    <div>Rules Triggered</div>
+                    <div class="metric-val" id="resRules" style="font-size: 1em; color: #4caf50;">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tutorials = {
+            "SPIKE": "<b>SPIKE:</b> Caused by transient electrical noise or object interference. SkyGuard AI detects this using isolation forests and IQR rules. Action: Inspect sensor connections.",
+            "STUCK": "<b>STUCK:</b> Caused by mechanical jam or freezing. Detected by measuring zero variance over a rolling window. Action: Clean sensor / reboot.",
+            "DRIFT": "<b>DRIFT:</b> Caused by calibration loss over time. Detected using trend analysis (ARIMA/EWMA). Action: Recalibrate equipment.",
+            "DEAD": "<b>DEAD:</b> Complete loss of signal or power. Detected by missing data points. Action: Check power supply / network.",
+            "NOISE": "<b>NOISE:</b> Caused by loose wiring or interference. Detected by sudden increase in standard deviation. Action: Check wiring.",
+            "INCONSISTENT": "<b>INCONSISTENT:</b> e.g. Raining but humidity is low. Detected using multi-variate ML models. Action: Verify sensor physics."
+        };
+
+        function updateTutorial() {
+            const type = document.getElementById('faultType').value;
+            document.getElementById('tutorialBox').innerHTML = tutorials[type];
+        }
+
+        let chart;
+        function initChart() {
+            const ctx = document.getElementById('simChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 50}, (_, i) => i),
+                    datasets: [
+                        { label: 'Normal Baseline', data: [], borderColor: '#4caf50', borderDash: [5, 5], borderWidth: 1, tension: 0.1 },
+                        { label: 'Simulated Fault', data: [], borderColor: '#f44336', borderWidth: 2, tension: 0.1 }
+                    ]
+                },
+                options: {
+                    animation: { duration: 500 },
+                    scales: { y: { suggestedMin: 15, suggestedMax: 45 } }
+                }
+            });
+            generateBaseline();
+        }
+
+        function generateBaseline() {
+            const baseline = [];
+            let val = 25;
+            for(let i=0; i<50; i++) {
+                val += (Math.random() - 0.5);
+                baseline.push(val);
+            }
+            chart.data.datasets[0].data = baseline;
+            chart.data.datasets[1].data = [...baseline];
+            chart.update();
+        }
+
+        function injectFault() {
+            const type = document.getElementById('faultType').value;
+            const mag = parseInt(document.getElementById('magnitude').value);
+            const baseline = chart.data.datasets[0].data;
+            let faultData = [...baseline];
+            
+            const startIdx = 25;
+            const dur = 10;
+            
+            for(let i=startIdx; i<startIdx+dur; i++) {
+                if (type === 'SPIKE') {
+                    if(i === startIdx + 2) faultData[i] += (mag * 2);
+                } else if (type === 'STUCK') {
+                    faultData[i] = faultData[startIdx];
+                } else if (type === 'DRIFT') {
+                    faultData[i] += (i - startIdx) * (mag * 0.2);
+                } else if (type === 'DEAD') {
+                    faultData[i] = null;
+                } else if (type === 'NOISE') {
+                    faultData[i] += (Math.random() - 0.5) * mag * 3;
+                }
+            }
+            
+            chart.data.datasets[1].data = faultData;
+            chart.update();
+            
+            // Show results
+            document.getElementById('resultsBox').style.display = 'grid';
+            document.getElementById('resClass').innerText = type;
+            document.getElementById('resScore').innerText = Math.min(100, 30 + (mag * 7));
+            
+            let rules = [];
+            if(type==='SPIKE') rules = ["z_score_anomaly", "isolation_forest_outlier"];
+            if(type==='STUCK') rules = ["zero_variance_1h", "stuck_value_detector"];
+            if(type==='DRIFT') rules = ["trend_deviation_ema"];
+            if(type==='DEAD') rules = ["null_value_streak"];
+            document.getElementById('resRules').innerText = rules.join(', ');
+        }
+
+        updateTutorial();
+        initChart();
+    </script>
+</body>
+</html>

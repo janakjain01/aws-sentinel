@@ -314,7 +314,20 @@ buddy and drift checks fire on that. Those rows measure time, nothing else.
 ## Running it on real observations
 
 The synthetic build exists because real archives carry no fault labels. But real
-data settles things synthetic data cannot, so there is a path for it:
+data settles things synthetic data cannot, so the repository now includes an executed
+NOAA ISD-Lite validation run.
+
+### Current real-data status
+
+**NOAA real-data screening: done. IMD live-network validation: still pending.**
+The repository contains `data/real.db` and `data/real_metrics.json` from a run over
+**20 stations and 157,646 hourly observations**. The recorded missing-data share is
+**18.38%**. The run exercises the real-data ingestion and screening path and records
+rule firings plus neighbour-distance statistics. It does not provide labelled fault
+accuracy because the archive has no maintenance/fault labels.
+
+The NOAA run must not be described as validation against IMD's live network.
+
 
 ```bash
 # 1. station index (~4 MB) and one year of Indian stations
@@ -329,6 +342,10 @@ python scripts/screen_real.py
 NOAA's Integrated Surface Database is hourly, free, needs no account, and is *raw
 station data* rather than reanalysis — so real sensor faults are actually present.
 It writes `data/real.db` and never touches the synthetic build.
+
+The loader also applies the dataset-specific adaptations documented in
+`docs/REAL_DATA_VALIDATION.md`: ISD pressure is sea-level pressure, and relative
+humidity is recovered from temperature and dew point.
 
 **What real data can and cannot show.** No labels means no recall and no detection
 accuracy; quoting one would be dishonest. What it does produce:
@@ -489,10 +506,16 @@ scripts/
   scale_test.py      time both paths at 156 / 500 / 1,000 / 2,000 stations
   export_demo.py     freeze the whole dashboard into one offline HTML file
   run_all.py         all of the above, in order, one command
+  integration_alert_test.py  local HTTP + SMTP integration tests
 docs/
   USE_CASES.md             six actors, ten use cases, traceability
   PS_COMPLIANCE.md         every problem-statement requirement, mapped to a file
   EDGE_SPLIT.md            which checks could run on an ESP32, and which cannot
+  REAL_DATA_VALIDATION.md  NOAA real-data run, interpretation and remaining validation
+  INTEGRATION_TESTS.md     reproducible alert transport tests
+  DEPLOYMENT_GAPS.md       implementation vs external/hardware validation status
+deploy/
+  nginx.aws-sentinel.conf  TLS-termination deployment template
 ui/
   live.html                operator dashboard (talks to the API)
   aws_sentinel_demo.html   generated: the offline single-file build
@@ -502,9 +525,9 @@ ui/
 
 Stated here rather than left for a reviewer to discover.
 
-- **The station data is simulated.** The pipeline reads the same schema either way, so
-  swapping in a real feed is a configuration change — but nothing here has yet been run
-  against IMD's network.
+- **The primary evaluation dataset is simulated, while real-data screening is now also
+  demonstrated.** The repository has been run on NOAA ISD-Lite observations for 20 stations
+  and 157,646 rows. This is real-data pipeline validation, not IMD-network validation.
 - **The live path and the nightly pass do not agree everywhere.** Every test that needs no
   history — range, dew point, stuck, step, gap, climatology — is identical between them,
   reading for reading. The two neighbour-history rules are not: `src/stream.py` cannot
@@ -538,11 +561,19 @@ Stated here rather than left for a reviewer to discover.
   checked against real sensor-failure records, because nobody has given us maintenance logs.
 - **The scale test uses cloned stations.** It measures time honestly; the flag rate in that
   run is an artefact of placing clones at random positions and is labelled as such.
-- **SMTP and webhook delivery are written but untested against a real endpoint.** The file
-  sink is what has actually been exercised here. `GET /api/health` reports which channels
-  are live rather than asserting that alerts are going out.
-- **Not built at all:** TLS termination, SMS delivery, ESP32 edge deployment, and any test
-  against IMD's live network.
+- **SMTP and webhook delivery are implemented and locally integration-tested, but not yet
+  validated against a production endpoint.** `scripts/integration_alert_test.py` exercises
+  real local HTTP and SMTP protocol exchanges, including cooldown suppression.
+  `GET /api/health` still reports which configured channels are live rather than asserting
+  that an external service accepted an alert.
+- **TLS termination is deployment configuration, not application code.**
+  `deploy/nginx.aws-sentinel.conf` provides a reverse-proxy template, but production
+  certificate paths, hostname and network policy must be supplied by the deployment.
+- **SMS delivery is not implemented.** No provider was specified, so no provider-specific
+  dependency or credentials are invented here.
+- **ESP32 edge deployment remains design-only.** `docs/EDGE_SPLIT.md` documents the split,
+  but hardware has not been flashed or measured.
+- **IMD live-network testing remains pending.** The current real-data evidence is NOAA ISD-Lite.
 
 ## Prior art
 

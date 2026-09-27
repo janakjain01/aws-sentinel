@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyGuard AI — Trend Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #181c24;
+            --text-light: #eceff1;
+            --card-bg: #1e222b;
+        }
+        body { margin: 0; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-dark); color: var(--text-light); }
+        header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .card { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid #333; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
+        th { background: #262b36; }
+    </style>
+</head>
+<body>
+    <header>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/" style="text-decoration:none; padding:5px 12px; background:rgba(236,239,241,0.08); border:1px solid rgba(236,239,241,0.2); border-radius:6px; color:#eceff1; font-weight:600; font-size:0.8rem;">← Dashboard</a>
+            <h2 style="margin:0;">Historical Trend Analytics</h2>
+        </div>
+    </header>
+    <div class="dashboard" id="dashboard">
+        <div class="card">
+            <h3>Faults per Week</h3>
+            <canvas id="weeklyChart"></canvas>
+        </div>
+        <div class="card">
+            <h3>Seasonal Anomalies (Faults by Month)</h3>
+            <canvas id="seasonalChart"></canvas>
+        </div>
+        <div class="card">
+            <h3>Most Reliable Stations</h3>
+            <table>
+                <thead><tr><th>Station</th><th>Total Faults</th></tr></thead>
+                <tbody id="reliabilityTable"></tbody>
+            </table>
+        </div>
+        <div class="card">
+            <h3>Avg Time-to-Detection (Seconds)</h3>
+            <canvas id="ttdChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.color = '#eceff1';
+        Chart.defaults.borderColor = '#333';
+
+        async function loadData() {
+            try {
+                const res = await fetch('/data/trend_report.json');
+                const data = await res.json();
+                renderCharts(data);
+            } catch(e) {
+                console.error("Failed to load data, using fallback", e);
+                const mock = {
+                    "faults_per_week": {"W35": 12, "W36": 8, "W37": 15, "W38": 5},
+                    "seasonal_anomalies": {"01": 20, "06": 45, "07": 55, "12": 15},
+                    "station_reliability": [{"station": "Delhi", "faults": 0}, {"station": "Mumbai", "faults": 5}],
+                    "avg_time_to_detection": {"SPIKE": 120, "STUCK": 3600, "DRIFT": 7200, "DEAD": 60}
+                };
+                renderCharts(mock);
+            }
+        }
+
+        function renderCharts(data) {
+            // Weekly Chart
+            new Chart(document.getElementById('weeklyChart'), {
+                type: 'line',
+                data: {
+                    labels: Object.keys(data.faults_per_week),
+                    datasets: [{ label: 'Faults', data: Object.values(data.faults_per_week), borderColor: '#4caf50', tension: 0.1 }]
+                }
+            });
+
+            // Seasonal Chart
+            new Chart(document.getElementById('seasonalChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.seasonal_anomalies).map(m => `Month ${m}`),
+                    datasets: [{ label: 'Faults', data: Object.values(data.seasonal_anomalies), backgroundColor: '#ff9800' }]
+                }
+            });
+
+            // TTD Chart
+            new Chart(document.getElementById('ttdChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.avg_time_to_detection),
+                    datasets: [{ label: 'Seconds', data: Object.values(data.avg_time_to_detection), backgroundColor: '#f44336' }]
+                }
+            });
+
+            // Reliability Table
+            const tbody = document.getElementById('reliabilityTable');
+            data.station_reliability.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row.station}</td><td>${row.faults}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

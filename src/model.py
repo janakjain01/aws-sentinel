@@ -64,11 +64,11 @@ def attribute(bundle, df, top_k=3):
 
     SHAP is used when the package is installed -- the problem statement names it
     as preferable, and it is the stronger method. Where it is absent we compute
-    occlusion attribution instead: replace one feature with its population
-    median, re-score, and the drop in fault probability is that feature's
-    contribution to THIS prediction. Model-agnostic, needs nothing beyond the
-    fitted estimator, and returns values in the same units, so the dashboard
-    renders either one unchanged.
+    LIME, and if that is absent, occlusion attribution instead: replace one feature 
+    with its population median, re-score, and the drop in fault probability is 
+    that feature's contribution to THIS prediction. Model-agnostic, needs nothing 
+    beyond the fitted estimator, and returns values in the same units, so the 
+    dashboard renders either one unchanged.
     """
     if bundle is None or len(df) == 0:
         return [[] for _ in range(len(df))]
@@ -76,6 +76,9 @@ def attribute(bundle, df, top_k=3):
     X = matrix(df, cols)
 
     contrib = try_shap(bundle, df, max_rows=len(df))
+    if contrib is None:
+        contrib = try_lime(bundle, df, top_k)
+        
     if contrib is None:
         base = bundle["model"].predict_proba(X)[:, 1]
         med = np.median(X, axis=0)
@@ -125,6 +128,45 @@ def try_shap(bundle, df, max_rows=2000):
         return None
 
 
+def try_lime(bundle, df, top_k=3):
+    """LIME values for these rows, or None if LIME is not installed.
+    
+    Explains the positive class using LimeTabularExplainer.
+    """
+    if bundle is None or len(df) == 0:
+        return None
+    try:
+        import lime.lime_tabular
+    except Exception:
+        return None
+    try:
+        cols = bundle["features"]
+        X = matrix(df, cols)
+        
+        explainer = lime.lime_tabular.LimeTabularExplainer(
+            training_data=X,
+            feature_names=cols,
+            mode='classification'
+        )
+        
+        predict_fn = bundle["model"].predict_proba
+        
+        contrib = np.zeros_like(X)
+        for i in range(len(X)):
+            exp = explainer.explain_instance(
+                data_row=X[i],
+                predict_fn=predict_fn,
+                num_features=len(cols)
+            )
+            # LIME returns list of (feature_idx, weight) for the positive class (1)
+            for feat_idx, weight in exp.local_exp[1]:
+                contrib[i, feat_idx] = weight
+                
+        return contrib
+    except Exception:
+        return None
+
+
 def explanation_backend(bundle=None):
     """Which attribution path is live. Reported by the API so the dashboard can
     say which one produced the numbers on screen, rather than implying SHAP."""
@@ -132,4 +174,9 @@ def explanation_backend(bundle=None):
         import shap
         return f"shap {getattr(shap, '__version__', '?')}"
     except Exception:
-        return "occlusion (shap not installed)"
+        pass
+    try:
+        import lime
+        return f"lime {getattr(lime, '__version__', '?')}"
+    except Exception:
+        return "occlusion (shap and lime not installed)"

@@ -132,7 +132,7 @@ def build_feed(screened):
                 take = pd.Series(repair, index=g.index) & (c >= MIN_CONF) & worth_it
                 if not RECONSTRUCT_PRESENT:
                     take &= pd.Series(offline, index=g.index)   # missing readings only
-                served = served.where(~take, est + offset)
+                served = served.where(~take, (est + offset) if est is not None else served)
                 method = method.mask(take, "reconstructed")
                 conf = conf.mask(take, c)
 

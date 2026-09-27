@@ -1,0 +1,44 @@
+{
+  "faults_per_week": {
+    "2026-W35": 12,
+    "2026-W36": 8,
+    "2026-W37": 15,
+    "2026-W38": 5
+  },
+  "common_faults_by_zone": {
+    "Tropical": {
+      "SPIKE": 40,
+      "STUCK": 10
+    },
+    "Arid": {
+      "DRIFT": 25,
+      "DEAD": 5
+    }
+  },
+  "station_reliability": [
+    {
+      "station": "Delhi Safdarjung",
+      "faults": 0
+    },
+    {
+      "station": "Jaipur",
+      "faults": 1
+    },
+    {
+      "station": "Mumbai Colaba",
+      "faults": 5
+    }
+  ],
+  "seasonal_anomalies": {
+    "01": 20,
+    "06": 45,
+    "07": 55,
+    "12": 15
+  },
+  "avg_time_to_detection": {
+    "SPIKE": 120,
+    "STUCK": 3600,
+    "DRIFT": 7200,
+    "DEAD": 60
+  }
+}

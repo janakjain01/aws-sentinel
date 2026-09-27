@@ -1,0 +1,2030 @@
+[
+  {
+    "id": "AWS0001",
+    "name": "Delhi Safdarjung",
+    "state": "Delhi",
+    "lat": 28.58,
+    "lon": 77.21,
+    "elevation": 216.0,
+    "status": "offline",
+    "reason": "No data received from station",
+    "score": 0.0,
+    "root_cause": "DEAD",
+    "recommended_action": "Check power supply and communications link",
+    "temp": null,
+    "rh": null,
+    "pressure": null,
+    "neighbours": [
+      {
+        "id": "AWS0002",
+        "lat": 28.82,
+        "lon": 77.07,
+        "name": "Delhi Mungeshpur",
+        "dist_km": 30.0
+      },
+      {
+        "id": "AWS0041",
+        "lat": 30.32,
+        "lon": 78.03,
+        "name": "Dehradun",
+        "dist_km": 209.1
+      },
+      {
+        "id": "AWS0003",
+        "lat": 26.92,
+        "lon": 75.79,
+        "name": "Jaipur",
+        "dist_km": 231.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0002",
+    "name": "Delhi Mungeshpur",
+    "state": "Delhi",
+    "lat": 28.82,
+    "lon": 77.07,
+    "elevation": 220.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0001",
+        "lat": 28.58,
+        "lon": 77.21,
+        "name": "Delhi Safdarjung",
+        "dist_km": 30.0
+      },
+      {
+        "id": "AWS0041",
+        "lat": 30.32,
+        "lon": 78.03,
+        "name": "Dehradun",
+        "dist_km": 190.9
+      },
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 214.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0003",
+    "name": "Jaipur",
+    "state": "Rajasthan",
+    "lat": 26.92,
+    "lon": 75.79,
+    "elevation": 431.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0001",
+        "lat": 28.58,
+        "lon": 77.21,
+        "name": "Delhi Safdarjung",
+        "dist_km": 231.5
+      },
+      {
+        "id": "AWS0002",
+        "lat": 28.82,
+        "lon": 77.07,
+        "name": "Delhi Mungeshpur",
+        "dist_km": 245.9
+      },
+      {
+        "id": "AWS0005",
+        "lat": 28.02,
+        "lon": 73.31,
+        "name": "Bikaner",
+        "dist_km": 273.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0004",
+    "name": "Jodhpur",
+    "state": "Rajasthan",
+    "lat": 26.24,
+    "lon": 73.02,
+    "elevation": 231.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0005",
+        "lat": 28.02,
+        "lon": 73.31,
+        "name": "Bikaner",
+        "dist_km": 200.0
+      },
+      {
+        "id": "AWS0003",
+        "lat": 26.92,
+        "lon": 75.79,
+        "name": "Jaipur",
+        "dist_km": 285.6
+      },
+      {
+        "id": "AWS0006",
+        "lat": 23.03,
+        "lon": 72.58,
+        "name": "Ahmedabad",
+        "dist_km": 359.7
+      }
+    ]
+  },
+  {
+    "id": "AWS0005",
+    "name": "Bikaner",
+    "state": "Rajasthan",
+    "lat": 28.02,
+    "lon": 73.31,
+    "elevation": 242.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0004",
+        "lat": 26.24,
+        "lon": 73.02,
+        "name": "Jodhpur",
+        "dist_km": 200.0
+      },
+      {
+        "id": "AWS0003",
+        "lat": 26.92,
+        "lon": 75.79,
+        "name": "Jaipur",
+        "dist_km": 273.5
+      },
+      {
+        "id": "AWS0002",
+        "lat": 28.82,
+        "lon": 77.07,
+        "name": "Delhi Mungeshpur",
+        "dist_km": 378.3
+      }
+    ]
+  },
+  {
+    "id": "AWS0006",
+    "name": "Ahmedabad",
+    "state": "Gujarat",
+    "lat": 23.03,
+    "lon": 72.58,
+    "elevation": 53.0,
+    "status": "suspect",
+    "reason": "rh_pct scatter is 4.2x this station's normal - unstable sensor",
+    "score": 0.58,
+    "root_cause": "NOISE",
+    "recommended_action": "Inspect wiring, shielding and grounding",
+    "temp": 26.1,
+    "rh": 88,
+    "pressure": 1014.2,
+    "neighbours": [
+      {
+        "id": "AWS0007",
+        "lat": 23.25,
+        "lon": 69.67,
+        "name": "Bhuj",
+        "dist_km": 298.5
+      },
+      {
+        "id": "AWS0035",
+        "lat": 22.72,
+        "lon": 75.86,
+        "name": "Indore",
+        "dist_km": 337.8
+      },
+      {
+        "id": "AWS0004",
+        "lat": 26.24,
+        "lon": 73.02,
+        "name": "Jodhpur",
+        "dist_km": 359.7
+      }
+    ]
+  },
+  {
+    "id": "AWS0007",
+    "name": "Bhuj",
+    "state": "Gujarat",
+    "lat": 23.25,
+    "lon": 69.67,
+    "elevation": 110.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.16,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 30.0,
+    "rh": 51,
+    "pressure": 1011,
+    "neighbours": [
+      {
+        "id": "AWS0006",
+        "lat": 23.03,
+        "lon": 72.58,
+        "name": "Ahmedabad",
+        "dist_km": 298.5
+      },
+      {
+        "id": "AWS0004",
+        "lat": 26.24,
+        "lon": 73.02,
+        "name": "Jodhpur",
+        "dist_km": 474.3
+      },
+      {
+        "id": "AWS0011",
+        "lat": 19.99,
+        "lon": 73.79,
+        "name": "Nashik",
+        "dist_km": 559.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0008",
+    "name": "Mumbai Colaba",
+    "state": "Maharashtra",
+    "lat": 18.91,
+    "lon": 72.81,
+    "elevation": 11.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0009",
+        "lat": 18.52,
+        "lon": 73.86,
+        "name": "Pune",
+        "dist_km": 118.8
+      },
+      {
+        "id": "AWS0011",
+        "lat": 19.99,
+        "lon": 73.79,
+        "name": "Nashik",
+        "dist_km": 158.0
+      },
+      {
+        "id": "AWS0012",
+        "lat": 15.49,
+        "lon": 73.83,
+        "name": "Panaji",
+        "dist_km": 395.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0009",
+    "name": "Pune",
+    "state": "Maharashtra",
+    "lat": 18.52,
+    "lon": 73.86,
+    "elevation": 560.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0008",
+        "lat": 18.91,
+        "lon": 72.81,
+        "name": "Mumbai Colaba",
+        "dist_km": 118.8
+      },
+      {
+        "id": "AWS0011",
+        "lat": 19.99,
+        "lon": 73.79,
+        "name": "Nashik",
+        "dist_km": 163.6
+      },
+      {
+        "id": "AWS0012",
+        "lat": 15.49,
+        "lon": 73.83,
+        "name": "Panaji",
+        "dist_km": 336.9
+      }
+    ]
+  },
+  {
+    "id": "AWS0010",
+    "name": "Nagpur",
+    "state": "Maharashtra",
+    "lat": 21.15,
+    "lon": 79.09,
+    "elevation": 310.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0036",
+        "lat": 23.18,
+        "lon": 79.99,
+        "name": "Jabalpur",
+        "dist_km": 244.0
+      },
+      {
+        "id": "AWS0037",
+        "lat": 21.25,
+        "lon": 81.63,
+        "name": "Raipur",
+        "dist_km": 263.6
+      },
+      {
+        "id": "AWS0034",
+        "lat": 23.26,
+        "lon": 77.41,
+        "name": "Bhopal",
+        "dist_km": 291.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0011",
+    "name": "Nashik",
+    "state": "Maharashtra",
+    "lat": 19.99,
+    "lon": 73.79,
+    "elevation": 700.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0008",
+        "lat": 18.91,
+        "lon": 72.81,
+        "name": "Mumbai Colaba",
+        "dist_km": 158.0
+      },
+      {
+        "id": "AWS0009",
+        "lat": 18.52,
+        "lon": 73.86,
+        "name": "Pune",
+        "dist_km": 163.6
+      },
+      {
+        "id": "AWS0006",
+        "lat": 23.03,
+        "lon": 72.58,
+        "name": "Ahmedabad",
+        "dist_km": 360.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0012",
+    "name": "Panaji",
+    "state": "Goa",
+    "lat": 15.49,
+    "lon": 73.83,
+    "elevation": 7.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.06,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 35.0,
+    "rh": 56,
+    "pressure": 1016,
+    "neighbours": [
+      {
+        "id": "AWS0014",
+        "lat": 12.91,
+        "lon": 74.86,
+        "name": "Mangaluru",
+        "dist_km": 307.6
+      },
+      {
+        "id": "AWS0009",
+        "lat": 18.52,
+        "lon": 73.86,
+        "name": "Pune",
+        "dist_km": 336.9
+      },
+      {
+        "id": "AWS0008",
+        "lat": 18.91,
+        "lon": 72.81,
+        "name": "Mumbai Colaba",
+        "dist_km": 395.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0013",
+    "name": "Bengaluru",
+    "state": "Karnataka",
+    "lat": 12.97,
+    "lon": 77.59,
+    "elevation": 920.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.08,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 24.0,
+    "rh": 57,
+    "pressure": 1017,
+    "neighbours": [
+      {
+        "id": "AWS0016",
+        "lat": 11.0,
+        "lon": 76.97,
+        "name": "Coimbatore",
+        "dist_km": 229.2
+      },
+      {
+        "id": "AWS0015",
+        "lat": 13.06,
+        "lon": 80.25,
+        "name": "Chennai Nungambakkam",
+        "dist_km": 288.4
+      },
+      {
+        "id": "AWS0014",
+        "lat": 12.91,
+        "lon": 74.86,
+        "name": "Mangaluru",
+        "dist_km": 295.9
+      }
+    ]
+  },
+  {
+    "id": "AWS0014",
+    "name": "Mangaluru",
+    "state": "Karnataka",
+    "lat": 12.91,
+    "lon": 74.86,
+    "elevation": 22.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0013",
+        "lat": 12.97,
+        "lon": 77.59,
+        "name": "Bengaluru",
+        "dist_km": 295.9
+      },
+      {
+        "id": "AWS0012",
+        "lat": 15.49,
+        "lon": 73.83,
+        "name": "Panaji",
+        "dist_km": 307.6
+      },
+      {
+        "id": "AWS0016",
+        "lat": 11.0,
+        "lon": 76.97,
+        "name": "Coimbatore",
+        "dist_km": 312.7
+      }
+    ]
+  },
+  {
+    "id": "AWS0015",
+    "name": "Chennai Nungambakkam",
+    "state": "Tamil Nadu",
+    "lat": 13.06,
+    "lon": 80.25,
+    "elevation": 16.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0013",
+        "lat": 12.97,
+        "lon": 77.59,
+        "name": "Bengaluru",
+        "dist_km": 288.4
+      },
+      {
+        "id": "AWS0022",
+        "lat": 16.51,
+        "lon": 80.65,
+        "name": "Vijayawada",
+        "dist_km": 386.0
+      },
+      {
+        "id": "AWS0017",
+        "lat": 9.93,
+        "lon": 78.12,
+        "name": "Madurai",
+        "dist_km": 418.3
+      }
+    ]
+  },
+  {
+    "id": "AWS0016",
+    "name": "Coimbatore",
+    "state": "Tamil Nadu",
+    "lat": 11.0,
+    "lon": 76.97,
+    "elevation": 411.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0019",
+        "lat": 9.93,
+        "lon": 76.27,
+        "name": "Kochi",
+        "dist_km": 141.5
+      },
+      {
+        "id": "AWS0017",
+        "lat": 9.93,
+        "lon": 78.12,
+        "name": "Madurai",
+        "dist_km": 173.1
+      },
+      {
+        "id": "AWS0013",
+        "lat": 12.97,
+        "lon": 77.59,
+        "name": "Bengaluru",
+        "dist_km": 229.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0017",
+    "name": "Madurai",
+    "state": "Tamil Nadu",
+    "lat": 9.93,
+    "lon": 78.12,
+    "elevation": 101.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0016",
+        "lat": 11.0,
+        "lon": 76.97,
+        "name": "Coimbatore",
+        "dist_km": 173.1
+      },
+      {
+        "id": "AWS0019",
+        "lat": 9.93,
+        "lon": 76.27,
+        "name": "Kochi",
+        "dist_km": 202.6
+      },
+      {
+        "id": "AWS0018",
+        "lat": 8.52,
+        "lon": 76.94,
+        "name": "Thiruvananthapuram",
+        "dist_km": 203.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0018",
+    "name": "Thiruvananthapuram",
+    "state": "Kerala",
+    "lat": 8.52,
+    "lon": 76.94,
+    "elevation": 10.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.18000000000000002,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 29.0,
+    "rh": 62,
+    "pressure": 1007,
+    "neighbours": [
+      {
+        "id": "AWS0019",
+        "lat": 9.93,
+        "lon": 76.27,
+        "name": "Kochi",
+        "dist_km": 173.2
+      },
+      {
+        "id": "AWS0017",
+        "lat": 9.93,
+        "lon": 78.12,
+        "name": "Madurai",
+        "dist_km": 203.4
+      },
+      {
+        "id": "AWS0016",
+        "lat": 11.0,
+        "lon": 76.97,
+        "name": "Coimbatore",
+        "dist_km": 275.8
+      }
+    ]
+  },
+  {
+    "id": "AWS0019",
+    "name": "Kochi",
+    "state": "Kerala",
+    "lat": 9.93,
+    "lon": 76.27,
+    "elevation": 8.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.2,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 30.0,
+    "rh": 63,
+    "pressure": 1008,
+    "neighbours": [
+      {
+        "id": "AWS0016",
+        "lat": 11.0,
+        "lon": 76.97,
+        "name": "Coimbatore",
+        "dist_km": 141.5
+      },
+      {
+        "id": "AWS0018",
+        "lat": 8.52,
+        "lon": 76.94,
+        "name": "Thiruvananthapuram",
+        "dist_km": 173.2
+      },
+      {
+        "id": "AWS0017",
+        "lat": 9.93,
+        "lon": 78.12,
+        "name": "Madurai",
+        "dist_km": 202.6
+      }
+    ]
+  },
+  {
+    "id": "AWS0020",
+    "name": "Hyderabad",
+    "state": "Telangana",
+    "lat": 17.39,
+    "lon": 78.49,
+    "elevation": 505.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0022",
+        "lat": 16.51,
+        "lon": 80.65,
+        "name": "Vijayawada",
+        "dist_km": 249.7
+      },
+      {
+        "id": "AWS0010",
+        "lat": 21.15,
+        "lon": 79.09,
+        "name": "Nagpur",
+        "dist_km": 422.8
+      },
+      {
+        "id": "AWS0013",
+        "lat": 12.97,
+        "lon": 77.59,
+        "name": "Bengaluru",
+        "dist_km": 500.9
+      }
+    ]
+  },
+  {
+    "id": "AWS0021",
+    "name": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "lat": 17.69,
+    "lon": 83.22,
+    "elevation": 45.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0022",
+        "lat": 16.51,
+        "lon": 80.65,
+        "name": "Vijayawada",
+        "dist_km": 303.0
+      },
+      {
+        "id": "AWS0024",
+        "lat": 19.81,
+        "lon": 85.83,
+        "name": "Puri",
+        "dist_km": 362.1
+      },
+      {
+        "id": "AWS0023",
+        "lat": 20.3,
+        "lon": 85.82,
+        "name": "Bhubaneswar",
+        "dist_km": 398.7
+      }
+    ]
+  },
+  {
+    "id": "AWS0022",
+    "name": "Vijayawada",
+    "state": "Andhra Pradesh",
+    "lat": 16.51,
+    "lon": 80.65,
+    "elevation": 23.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0020",
+        "lat": 17.39,
+        "lon": 78.49,
+        "name": "Hyderabad",
+        "dist_km": 249.7
+      },
+      {
+        "id": "AWS0021",
+        "lat": 17.69,
+        "lon": 83.22,
+        "name": "Visakhapatnam",
+        "dist_km": 303.0
+      },
+      {
+        "id": "AWS0015",
+        "lat": 13.06,
+        "lon": 80.25,
+        "name": "Chennai Nungambakkam",
+        "dist_km": 386.0
+      }
+    ]
+  },
+  {
+    "id": "AWS0023",
+    "name": "Bhubaneswar",
+    "state": "Odisha",
+    "lat": 20.3,
+    "lon": 85.82,
+    "elevation": 45.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0024",
+        "lat": 19.81,
+        "lon": 85.83,
+        "name": "Puri",
+        "dist_km": 54.5
+      },
+      {
+        "id": "AWS0026",
+        "lat": 21.63,
+        "lon": 87.51,
+        "name": "Digha",
+        "dist_km": 229.5
+      },
+      {
+        "id": "AWS0029",
+        "lat": 23.34,
+        "lon": 85.31,
+        "name": "Ranchi",
+        "dist_km": 342.1
+      }
+    ]
+  },
+  {
+    "id": "AWS0024",
+    "name": "Puri",
+    "state": "Odisha",
+    "lat": 19.81,
+    "lon": 85.83,
+    "elevation": 6.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.1,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 35.0,
+    "rh": 68,
+    "pressure": 1013,
+    "neighbours": [
+      {
+        "id": "AWS0023",
+        "lat": 20.3,
+        "lon": 85.82,
+        "name": "Bhubaneswar",
+        "dist_km": 54.5
+      },
+      {
+        "id": "AWS0026",
+        "lat": 21.63,
+        "lon": 87.51,
+        "name": "Digha",
+        "dist_km": 267.4
+      },
+      {
+        "id": "AWS0021",
+        "lat": 17.69,
+        "lon": 83.22,
+        "name": "Visakhapatnam",
+        "dist_km": 362.1
+      }
+    ]
+  },
+  {
+    "id": "AWS0025",
+    "name": "Kolkata Alipore",
+    "state": "West Bengal",
+    "lat": 22.54,
+    "lon": 88.34,
+    "elevation": 6.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.12,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 24.0,
+    "rh": 69,
+    "pressure": 1014,
+    "neighbours": [
+      {
+        "id": "AWS0026",
+        "lat": 21.63,
+        "lon": 87.51,
+        "name": "Digha",
+        "dist_km": 132.5
+      },
+      {
+        "id": "AWS0029",
+        "lat": 23.34,
+        "lon": 85.31,
+        "name": "Ranchi",
+        "dist_km": 322.8
+      },
+      {
+        "id": "AWS0023",
+        "lat": 20.3,
+        "lon": 85.82,
+        "name": "Bhubaneswar",
+        "dist_km": 360.7
+      }
+    ]
+  },
+  {
+    "id": "AWS0026",
+    "name": "Digha",
+    "state": "West Bengal",
+    "lat": 21.63,
+    "lon": 87.51,
+    "elevation": 5.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0025",
+        "lat": 22.54,
+        "lon": 88.34,
+        "name": "Kolkata Alipore",
+        "dist_km": 132.5
+      },
+      {
+        "id": "AWS0023",
+        "lat": 20.3,
+        "lon": 85.82,
+        "name": "Bhubaneswar",
+        "dist_km": 229.5
+      },
+      {
+        "id": "AWS0024",
+        "lat": 19.81,
+        "lon": 85.83,
+        "name": "Puri",
+        "dist_km": 267.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0027",
+    "name": "Patna",
+    "state": "Bihar",
+    "lat": 25.61,
+    "lon": 85.14,
+    "elevation": 53.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0028",
+        "lat": 24.79,
+        "lon": 85.0,
+        "name": "Gaya",
+        "dist_km": 92.3
+      },
+      {
+        "id": "AWS0033",
+        "lat": 26.76,
+        "lon": 83.37,
+        "name": "Gorakhpur",
+        "dist_km": 218.0
+      },
+      {
+        "id": "AWS0030",
+        "lat": 25.32,
+        "lon": 82.97,
+        "name": "Varanasi",
+        "dist_km": 220.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0028",
+    "name": "Gaya",
+    "state": "Bihar",
+    "lat": 24.79,
+    "lon": 85.0,
+    "elevation": 111.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0027",
+        "lat": 25.61,
+        "lon": 85.14,
+        "name": "Patna",
+        "dist_km": 92.3
+      },
+      {
+        "id": "AWS0029",
+        "lat": 23.34,
+        "lon": 85.31,
+        "name": "Ranchi",
+        "dist_km": 164.3
+      },
+      {
+        "id": "AWS0030",
+        "lat": 25.32,
+        "lon": 82.97,
+        "name": "Varanasi",
+        "dist_km": 212.8
+      }
+    ]
+  },
+  {
+    "id": "AWS0029",
+    "name": "Ranchi",
+    "state": "Jharkhand",
+    "lat": 23.34,
+    "lon": 85.31,
+    "elevation": 651.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0028",
+        "lat": 24.79,
+        "lon": 85.0,
+        "name": "Gaya",
+        "dist_km": 164.3
+      },
+      {
+        "id": "AWS0027",
+        "lat": 25.61,
+        "lon": 85.14,
+        "name": "Patna",
+        "dist_km": 253.0
+      },
+      {
+        "id": "AWS0026",
+        "lat": 21.63,
+        "lon": 87.51,
+        "name": "Digha",
+        "dist_km": 295.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0030",
+    "name": "Varanasi",
+    "state": "Uttar Pradesh",
+    "lat": 25.32,
+    "lon": 82.97,
+    "elevation": 81.0,
+    "status": "suspect",
+    "reason": "rh_pct scatter is 4.2x this station's normal - unstable sensor",
+    "score": 0.58,
+    "root_cause": "NOISE",
+    "recommended_action": "Inspect wiring, shielding and grounding",
+    "temp": 26.1,
+    "rh": 88,
+    "pressure": 1014.2,
+    "neighbours": [
+      {
+        "id": "AWS0033",
+        "lat": 26.76,
+        "lon": 83.37,
+        "name": "Gorakhpur",
+        "dist_km": 165.0
+      },
+      {
+        "id": "AWS0028",
+        "lat": 24.79,
+        "lon": 85.0,
+        "name": "Gaya",
+        "dist_km": 212.8
+      },
+      {
+        "id": "AWS0027",
+        "lat": 25.61,
+        "lon": 85.14,
+        "name": "Patna",
+        "dist_km": 220.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0031",
+    "name": "Lucknow",
+    "state": "Uttar Pradesh",
+    "lat": 26.85,
+    "lon": 80.95,
+    "elevation": 123.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.04,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 30.0,
+    "rh": 75,
+    "pressure": 1005,
+    "neighbours": [
+      {
+        "id": "AWS0032",
+        "lat": 26.45,
+        "lon": 80.33,
+        "name": "Kanpur",
+        "dist_km": 76.0
+      },
+      {
+        "id": "AWS0033",
+        "lat": 26.76,
+        "lon": 83.37,
+        "name": "Gorakhpur",
+        "dist_km": 240.4
+      },
+      {
+        "id": "AWS0030",
+        "lat": 25.32,
+        "lon": 82.97,
+        "name": "Varanasi",
+        "dist_km": 263.9
+      }
+    ]
+  },
+  {
+    "id": "AWS0032",
+    "name": "Kanpur",
+    "state": "Uttar Pradesh",
+    "lat": 26.45,
+    "lon": 80.33,
+    "elevation": 126.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0031",
+        "lat": 26.85,
+        "lon": 80.95,
+        "name": "Lucknow",
+        "dist_km": 76.0
+      },
+      {
+        "id": "AWS0030",
+        "lat": 25.32,
+        "lon": 82.97,
+        "name": "Varanasi",
+        "dist_km": 292.5
+      },
+      {
+        "id": "AWS0033",
+        "lat": 26.76,
+        "lon": 83.37,
+        "name": "Gorakhpur",
+        "dist_km": 304.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0033",
+    "name": "Gorakhpur",
+    "state": "Uttar Pradesh",
+    "lat": 26.76,
+    "lon": 83.37,
+    "elevation": 84.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0030",
+        "lat": 25.32,
+        "lon": 82.97,
+        "name": "Varanasi",
+        "dist_km": 165.0
+      },
+      {
+        "id": "AWS0027",
+        "lat": 25.61,
+        "lon": 85.14,
+        "name": "Patna",
+        "dist_km": 218.0
+      },
+      {
+        "id": "AWS0031",
+        "lat": 26.85,
+        "lon": 80.95,
+        "name": "Lucknow",
+        "dist_km": 240.4
+      }
+    ]
+  },
+  {
+    "id": "AWS0034",
+    "name": "Bhopal",
+    "state": "Madhya Pradesh",
+    "lat": 23.26,
+    "lon": 77.41,
+    "elevation": 523.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0035",
+        "lat": 22.72,
+        "lon": 75.86,
+        "name": "Indore",
+        "dist_km": 169.6
+      },
+      {
+        "id": "AWS0036",
+        "lat": 23.18,
+        "lon": 79.99,
+        "name": "Jabalpur",
+        "dist_km": 263.8
+      },
+      {
+        "id": "AWS0010",
+        "lat": 21.15,
+        "lon": 79.09,
+        "name": "Nagpur",
+        "dist_km": 291.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0035",
+    "name": "Indore",
+    "state": "Madhya Pradesh",
+    "lat": 22.72,
+    "lon": 75.86,
+    "elevation": 553.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0034",
+        "lat": 23.26,
+        "lon": 77.41,
+        "name": "Bhopal",
+        "dist_km": 169.6
+      },
+      {
+        "id": "AWS0006",
+        "lat": 23.03,
+        "lon": 72.58,
+        "name": "Ahmedabad",
+        "dist_km": 337.8
+      },
+      {
+        "id": "AWS0011",
+        "lat": 19.99,
+        "lon": 73.79,
+        "name": "Nashik",
+        "dist_km": 371.6
+      }
+    ]
+  },
+  {
+    "id": "AWS0036",
+    "name": "Jabalpur",
+    "state": "Madhya Pradesh",
+    "lat": 23.18,
+    "lon": 79.99,
+    "elevation": 411.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.14,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 35.0,
+    "rh": 80,
+    "pressure": 1010,
+    "neighbours": [
+      {
+        "id": "AWS0010",
+        "lat": 21.15,
+        "lon": 79.09,
+        "name": "Nagpur",
+        "dist_km": 244.0
+      },
+      {
+        "id": "AWS0034",
+        "lat": 23.26,
+        "lon": 77.41,
+        "name": "Bhopal",
+        "dist_km": 263.8
+      },
+      {
+        "id": "AWS0037",
+        "lat": 21.25,
+        "lon": 81.63,
+        "name": "Raipur",
+        "dist_km": 273.0
+      }
+    ]
+  },
+  {
+    "id": "AWS0037",
+    "name": "Raipur",
+    "state": "Chhattisgarh",
+    "lat": 21.25,
+    "lon": 81.63,
+    "elevation": 298.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.16,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 24.0,
+    "rh": 81,
+    "pressure": 1011,
+    "neighbours": [
+      {
+        "id": "AWS0010",
+        "lat": 21.15,
+        "lon": 79.09,
+        "name": "Nagpur",
+        "dist_km": 263.6
+      },
+      {
+        "id": "AWS0036",
+        "lat": 23.18,
+        "lon": 79.99,
+        "name": "Jabalpur",
+        "dist_km": 273.0
+      },
+      {
+        "id": "AWS0021",
+        "lat": 17.69,
+        "lon": 83.22,
+        "name": "Visakhapatnam",
+        "dist_km": 429.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0038",
+    "name": "Chandigarh",
+    "state": "Chandigarh",
+    "lat": 30.73,
+    "lon": 76.78,
+    "elevation": 321.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 55.5
+      },
+      {
+        "id": "AWS0040",
+        "lat": 30.9,
+        "lon": 75.86,
+        "name": "Ludhiana",
+        "dist_km": 89.9
+      },
+      {
+        "id": "AWS0041",
+        "lat": 30.32,
+        "lon": 78.03,
+        "name": "Dehradun",
+        "dist_km": 128.1
+      }
+    ]
+  },
+  {
+    "id": "AWS0039",
+    "name": "Amritsar",
+    "state": "Punjab",
+    "lat": 31.63,
+    "lon": 74.87,
+    "elevation": 234.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0040",
+        "lat": 30.9,
+        "lon": 75.86,
+        "name": "Ludhiana",
+        "dist_km": 124.3
+      },
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 207.4
+      },
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 226.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0040",
+    "name": "Ludhiana",
+    "state": "Punjab",
+    "lat": 30.9,
+    "lon": 75.86,
+    "elevation": 244.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 89.9
+      },
+      {
+        "id": "AWS0039",
+        "lat": 31.63,
+        "lon": 74.87,
+        "name": "Amritsar",
+        "dist_km": 124.3
+      },
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 126.8
+      }
+    ]
+  },
+  {
+    "id": "AWS0041",
+    "name": "Dehradun",
+    "state": "Uttarakhand",
+    "lat": 30.32,
+    "lon": 78.03,
+    "elevation": 640.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 119.5
+      },
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 128.1
+      },
+      {
+        "id": "AWS0002",
+        "lat": 28.82,
+        "lon": 77.07,
+        "name": "Delhi Mungeshpur",
+        "dist_km": 190.9
+      }
+    ]
+  },
+  {
+    "id": "AWS0042",
+    "name": "Shimla",
+    "state": "Himachal Pradesh",
+    "lat": 31.1,
+    "lon": 77.17,
+    "elevation": 2100.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.06,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 29.0,
+    "rh": 46,
+    "pressure": 1016,
+    "neighbours": [
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 55.5
+      },
+      {
+        "id": "AWS0041",
+        "lat": 30.32,
+        "lon": 78.03,
+        "name": "Dehradun",
+        "dist_km": 119.5
+      },
+      {
+        "id": "AWS0043",
+        "lat": 32.24,
+        "lon": 77.19,
+        "name": "Manali",
+        "dist_km": 126.8
+      }
+    ]
+  },
+  {
+    "id": "AWS0043",
+    "name": "Manali",
+    "state": "Himachal Pradesh",
+    "lat": 32.24,
+    "lon": 77.19,
+    "elevation": 2050.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.08,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 30.0,
+    "rh": 47,
+    "pressure": 1017,
+    "neighbours": [
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 126.8
+      },
+      {
+        "id": "AWS0038",
+        "lat": 30.73,
+        "lon": 76.78,
+        "name": "Chandigarh",
+        "dist_km": 172.3
+      },
+      {
+        "id": "AWS0040",
+        "lat": 30.9,
+        "lon": 75.86,
+        "name": "Ludhiana",
+        "dist_km": 195.1
+      }
+    ]
+  },
+  {
+    "id": "AWS0044",
+    "name": "Leh",
+    "state": "Ladakh",
+    "lat": 34.15,
+    "lon": 77.58,
+    "elevation": 3500.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0043",
+        "lat": 32.24,
+        "lon": 77.19,
+        "name": "Manali",
+        "dist_km": 215.5
+      },
+      {
+        "id": "AWS0045",
+        "lat": 34.08,
+        "lon": 74.8,
+        "name": "Srinagar",
+        "dist_km": 256.0
+      },
+      {
+        "id": "AWS0042",
+        "lat": 31.1,
+        "lon": 77.17,
+        "name": "Shimla",
+        "dist_km": 341.3
+      }
+    ]
+  },
+  {
+    "id": "AWS0045",
+    "name": "Srinagar",
+    "state": "Jammu & Kashmir",
+    "lat": 34.08,
+    "lon": 74.8,
+    "elevation": 1585.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0044",
+        "lat": 34.15,
+        "lon": 77.58,
+        "name": "Leh",
+        "dist_km": 256.0
+      },
+      {
+        "id": "AWS0039",
+        "lat": 31.63,
+        "lon": 74.87,
+        "name": "Amritsar",
+        "dist_km": 272.5
+      },
+      {
+        "id": "AWS0043",
+        "lat": 32.24,
+        "lon": 77.19,
+        "name": "Manali",
+        "dist_km": 302.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0046",
+    "name": "Guwahati",
+    "state": "Assam",
+    "lat": 26.14,
+    "lon": 91.74,
+    "elevation": 55.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0048",
+        "lat": 25.57,
+        "lon": 91.88,
+        "name": "Shillong",
+        "dist_km": 64.9
+      },
+      {
+        "id": "AWS0047",
+        "lat": 26.32,
+        "lon": 91.0,
+        "name": "Barpeta",
+        "dist_km": 76.5
+      },
+      {
+        "id": "AWS0049",
+        "lat": 25.3,
+        "lon": 91.7,
+        "name": "Sohra (Cherrapunji)",
+        "dist_km": 93.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0047",
+    "name": "Barpeta",
+    "state": "Assam",
+    "lat": 26.32,
+    "lon": 91.0,
+    "elevation": 35.0,
+    "status": "fault",
+    "reason": "Dew point above air temperature - physically impossible",
+    "score": 0.99,
+    "root_cause": "INCONSISTENT",
+    "recommended_action": "Cross-check humidity and temperature probes together",
+    "temp": 28.5,
+    "rh": 100,
+    "pressure": 1012.3,
+    "neighbours": [
+      {
+        "id": "AWS0046",
+        "lat": 26.14,
+        "lon": 91.74,
+        "name": "Guwahati",
+        "dist_km": 76.5
+      },
+      {
+        "id": "AWS0048",
+        "lat": 25.57,
+        "lon": 91.88,
+        "name": "Shillong",
+        "dist_km": 121.2
+      },
+      {
+        "id": "AWS0049",
+        "lat": 25.3,
+        "lon": 91.7,
+        "name": "Sohra (Cherrapunji)",
+        "dist_km": 133.3
+      }
+    ]
+  },
+  {
+    "id": "AWS0048",
+    "name": "Shillong",
+    "state": "Meghalaya",
+    "lat": 25.57,
+    "lon": 91.88,
+    "elevation": 1500.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.18000000000000002,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 35.0,
+    "rh": 52,
+    "pressure": 1007,
+    "neighbours": [
+      {
+        "id": "AWS0049",
+        "lat": 25.3,
+        "lon": 91.7,
+        "name": "Sohra (Cherrapunji)",
+        "dist_km": 35.0
+      },
+      {
+        "id": "AWS0046",
+        "lat": 26.14,
+        "lon": 91.74,
+        "name": "Guwahati",
+        "dist_km": 64.9
+      },
+      {
+        "id": "AWS0047",
+        "lat": 26.32,
+        "lon": 91.0,
+        "name": "Barpeta",
+        "dist_km": 121.2
+      }
+    ]
+  },
+  {
+    "id": "AWS0049",
+    "name": "Sohra (Cherrapunji)",
+    "state": "Meghalaya",
+    "lat": 25.3,
+    "lon": 91.7,
+    "elevation": 1430.0,
+    "status": "ok",
+    "reason": "",
+    "score": 0.2,
+    "root_cause": "",
+    "recommended_action": "",
+    "temp": 24.0,
+    "rh": 53,
+    "pressure": 1008,
+    "neighbours": [
+      {
+        "id": "AWS0048",
+        "lat": 25.57,
+        "lon": 91.88,
+        "name": "Shillong",
+        "dist_km": 35.0
+      },
+      {
+        "id": "AWS0046",
+        "lat": 26.14,
+        "lon": 91.74,
+        "name": "Guwahati",
+        "dist_km": 93.5
+      },
+      {
+        "id": "AWS0047",
+        "lat": 26.32,
+        "lon": 91.0,
+        "name": "Barpeta",
+        "dist_km": 133.3
+      }
+    ]
+  },
+  {
+    "id": "AWS0050",
+    "name": "Imphal",
+    "state": "Manipur",
+    "lat": 24.82,
+    "lon": 93.94,
+    "elevation": 786.0,
+    "status": "fault",
+    "reason": "pressure_hpa frozen at 975.2 for 6+ hours - sensor stuck",
+    "score": 0.94,
+    "root_cause": "STUCK",
+    "recommended_action": "Replace or reseat the frozen sensor",
+    "temp": 31.4,
+    "rh": 65,
+    "pressure": 975.2,
+    "neighbours": [
+      {
+        "id": "AWS0048",
+        "lat": 25.57,
+        "lon": 91.88,
+        "name": "Shillong",
+        "dist_km": 223.4
+      },
+      {
+        "id": "AWS0049",
+        "lat": 25.3,
+        "lon": 91.7,
+        "name": "Sohra (Cherrapunji)",
+        "dist_km": 231.9
+      },
+      {
+        "id": "AWS0051",
+        "lat": 27.08,
+        "lon": 93.61,
+        "name": "Itanagar",
+        "dist_km": 253.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0051",
+    "name": "Itanagar",
+    "state": "Arunachal Pradesh",
+    "lat": 27.08,
+    "lon": 93.61,
+    "elevation": 750.0,
+    "status": "fault",
+    "reason": "temp_c jumped 14.2\u00b0C in one hour - implausible step",
+    "score": 0.98,
+    "root_cause": "SPIKE",
+    "recommended_action": "Inspect wiring and connector for intermittent contact",
+    "temp": 46.8,
+    "rh": 42,
+    "pressure": 1008.5,
+    "neighbours": [
+      {
+        "id": "AWS0046",
+        "lat": 26.14,
+        "lon": 91.74,
+        "name": "Guwahati",
+        "dist_km": 213.3
+      },
+      {
+        "id": "AWS0048",
+        "lat": 25.57,
+        "lon": 91.88,
+        "name": "Shillong",
+        "dist_km": 240.7
+      },
+      {
+        "id": "AWS0050",
+        "lat": 24.82,
+        "lon": 93.94,
+        "name": "Imphal",
+        "dist_km": 253.5
+      }
+    ]
+  },
+  {
+    "id": "AWS0052",
+    "name": "Port Blair",
+    "state": "Andaman & Nicobar",
+    "lat": 11.62,
+    "lon": 92.73,
+    "elevation": 14.0,
+    "status": "suspect",
+    "reason": "temp_c differs from neighbouring stations by +5.8\u00b0C",
+    "score": 0.62,
+    "root_cause": "DRIFT",
+    "recommended_action": "Recalibrate against a reference instrument",
+    "temp": 37.2,
+    "rh": 55,
+    "pressure": 1011.0,
+    "neighbours": [
+      {
+        "id": "AWS0024",
+        "lat": 19.81,
+        "lon": 85.83,
+        "name": "Puri",
+        "dist_km": 1172.0
+      },
+      {
+        "id": "AWS0023",
+        "lat": 20.3,
+        "lon": 85.82,
+        "name": "Bhubaneswar",
+        "dist_km": 1214.9
+      },
+      {
+        "id": "AWS0021",
+        "lat": 17.69,
+        "lon": 83.22,
+        "name": "Visakhapatnam",
+        "dist_km": 1225.1
+      }
+    ]
+  }
+]

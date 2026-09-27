@@ -121,6 +121,32 @@ def _sink_email(alert, cfg):
         return False, f"email:failed:{e.__class__.__name__}"
 
 
+def _sink_sms(alert, cfg):
+    try:
+        # Format a concise SMS < 160 chars
+        # "[SkyGuard] {severity} {station_id}: {root_cause} - {reason_truncated}"
+        sev = alert["severity"].upper()
+        sid = alert["station_id"]
+        cause = alert["root_cause"]
+        reason = alert.get("reason", "")
+        # "[SkyGuard] CRITICAL AWS01: DEAD - no readings"
+        prefix = f"[SkyGuard] {sev} {sid}: {cause} - "
+        rem_len = 160 - len(prefix)
+        msg_text = prefix + (reason[:rem_len-3] + "..." if len(reason) > rem_len else reason)
+        
+        url = cfg["url"]
+        headers = {}
+        if cfg.get("key"):
+            headers["Authorization"] = f"Bearer {cfg['key']}"
+        headers["Content-Type"] = "application/json"
+        body = json.dumps({"to": cfg["to"], "message": msg_text}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, method="POST", headers=headers)
+        with urllib.request.urlopen(req, timeout=6) as r:
+            return 200 <= r.status < 300, f"sms:{r.status}"
+    except Exception as e:
+        return False, f"sms:failed:{e.__class__.__name__}"
+
+
 def email_config():
     """SMTP settings from the environment, or None if it is not configured."""
     host = os.environ.get("SENTINEL_SMTP_HOST")
@@ -135,10 +161,19 @@ def email_config():
                                                  "aws-sentinel@localhost")})
 
 
+def sms_config():
+    """SMS settings from the environment, or None if it is not configured."""
+    url = os.environ.get("SENTINEL_SMS_API_URL")
+    to = os.environ.get("SENTINEL_SMS_TO")
+    if not url or not to:
+        return None
+    return dict(url=url, key=os.environ.get("SENTINEL_SMS_API_KEY"), to=to)
+
+
 class Router:
     """Decides what to send, to where, and -- mostly -- what not to send."""
 
-    def __init__(self, con, log_path=None, webhook=None, use_email=None):
+    def __init__(self, con, log_path=None, webhook=None, use_email=None, use_sms=None):
         self.con = con
         init(con)
         self.log_path = log_path or os.path.join(
@@ -146,6 +181,8 @@ class Router:
         self.webhook = webhook or os.environ.get("SENTINEL_WEBHOOK_URL")
         self.email = email_config() if use_email is None else (
             email_config() if use_email else None)
+        self.sms = sms_config() if use_sms is None else (
+            sms_config() if use_sms else None)
 
     def channels(self):
         ch = ["file"]
@@ -153,6 +190,8 @@ class Router:
             ch.append("webhook")
         if self.email:
             ch.append("email")
+        if self.sms:
+            ch.append("sms")
         return ch
 
     def _last(self, station_id, cause):
@@ -205,6 +244,8 @@ class Router:
             results.append(_sink_webhook(alert, self.webhook))
         if self.email:
             results.append(_sink_email(alert, self.email))
+        if self.sms:
+            results.append(_sink_sms(alert, self.sms))
 
         now = time.strftime("%Y-%m-%d %H:%M:%S")
         self.con.execute(
